@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Gift Planner · Sugarbyte Gift Shop</title>
+  <link rel="stylesheet" href="arcade.css">
+  <script src="catalog.js" defer></script>
+  <script src="wishlist.js" defer></script>
+</head>
+<body>
+  <main class="shell planner">
+    <a href="./">← Back to the wishlist</a>
+    <h1>Gift planner</h1>
+    <p class="panel">This page is publicly reachable and has no sign-in. Plans live in this browser and are visible to anyone using this browser profile. Use aliases and keep personal details out of gift notes.</p>
+    <div class="panel toolbar">
+      <label>Budget ($)<input id="budget" type="number" min="0" step=".01" value="200"></label>
+      <div id="stats" class="stats"></div>
+    </div>
+    <div id="plan" class="grid"></div>
+  </main>
+</body>
+</html>

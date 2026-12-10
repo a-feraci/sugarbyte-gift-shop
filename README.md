@@ -1,2 +1,9 @@
 # Sugarbyte Gift Shop
-Open index.html locally. Static HTML/CSS/JS prototype; no build tools. Wishlist and planning data are stored in localStorage and exportable as JSON. Product images are cropped from supplied screenshots. Prices are initial estimates or screenshot prices, not live. The gift planner is NOT private: do not publish it with secrets. Before shared deployment, separate child and adult routes/data, add authenticated access and server-enforced authorization (e.g. Supabase RLS), and keep child personal details and gift surprises out of public files. GitHub Pages alone cannot synchronize data or protect the adult planner. Review third-party image permissions before public publishing.
+
+Serve the repository with a local static server or visit the [GitHub Pages site](https://a-feraci.github.io/sugarbyte-gift-shop/). Checkpoint 02 uses static HTML, CSS and JavaScript with no build step.
+
+Wishlist entries and budget still use the `sugarbyte-v1` and `sugarbyte-budget` browser storage keys on the same site origin. Wishlist backup files still use the original JSON array format, including planner fields. Save backups somewhere private if they contain gift plans.
+
+The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
+
+The Candy Glitch interface uses original CSS pixel hearts, patterns and an original SVG arcade charm. Generated mascot and storefront illustrations are future artwork. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.
