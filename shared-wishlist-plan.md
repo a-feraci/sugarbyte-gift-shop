@@ -10,6 +10,8 @@
 
 Keep the Candy Glitch interface on GitHub Pages and serve private data from a Supabase project. The private page can have a shareable address, with an invite and email sign-in required for data access. Start with owner-managed invitations. The backend should reject uninvited signed-in users as well as signed-out visitors.
 
+Use a dedicated guardian-controlled editor account, separate from the guardian's owner account. The schema, local access tests, and staging instructions are in [Supabase setup](supabase/README.md).
+
 - Use Supabase Auth for invitations and sign-in. Keep admin credentials out of browser code and GitHub. Store roles in list membership records managed by the owner through a trusted service.
 - Enable row-level security on wishes, submissions, memberships, and reservations. Scope each read and write to the list and role. Keep claim records separate from wishes so the editor can read wishes without seeing buyer activity.
 - Store uploaded photos in a private bucket and authorize reads by list membership. Do not write family photos, wishlist exports, real names, buyer emails, or claim data into the repository or Pages build.

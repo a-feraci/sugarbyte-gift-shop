@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <title>Private Wishlist · Sugarbyte Gift Shop</title>
+  <link rel="stylesheet" href="arcade.css">
+  <link rel="stylesheet" href="private-wishlist.css">
+  <script src="catalog.js" defer></script>
+  <script src="private-wishlist.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="./"><span class="pixel-heart" aria-hidden="true"></span> Sugarbyte Gift Shop</a>
+      <button id="private-signout" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+  <main class="shell private-shell">
+    <h1>Private wishlist</h1>
+    <p id="private-status" role="status">Checking setup…</p>
+    <form id="private-signin" class="panel private-form" hidden>
+      <label>Invited email <input name="email" type="email" autocomplete="email" required></label>
+      <button type="submit" class="primary">Email me a sign-in link</button>
+    </form>
+    <section id="private-room" hidden aria-labelledby="private-list-title">
+      <div class="panel private-room-header">
+        <h2 id="private-list-title"></h2>
+        <label id="private-list-picker" hidden>Wishlist <select id="private-list"></select></label>
+        <button type="button" id="private-refresh">Refresh wishlist</button>
+      </div>
+      <section id="private-editor" class="panel private-editor" aria-labelledby="private-editor-title" hidden>
+        <h3 id="private-editor-title">Send to the private wishlist</h3>
+        <p>Choose what to share from this browser. Wishes keep their photos and current heart ranks.</p>
+        <p><a href="./#wish">Edit wishes and ranks</a> · <a href="./#ideas">Edit bag and basket</a></p>
+        <form id="private-share">
+          <fieldset class="private-picks">
+            <legend>Choose wishes</legend>
+            <div id="private-picks"></div>
+          </fieldset>
+          <label class="private-check"><input name="design" type="checkbox"> Include my current bag and basket draft</label>
+          <button type="submit" class="primary">Send selected</button>
+        </form>
+      </section>
+      <h3 class="private-heading">Wishes</h3>
+      <div id="private-wishes" class="grid"></div>
+      <h3 class="private-heading">Shared designs</h3>
+      <div id="private-designs" class="grid"></div>
+    </section>
+  </main>
+</body>
+</html>
