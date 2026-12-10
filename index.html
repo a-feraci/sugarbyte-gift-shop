@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sugarbyte Gift Shop</title>
-  <link rel="stylesheet" href="arcade.css?v=bytebow-cheer">
+  <link rel="stylesheet" href="arcade.css?v=heart-ranks">
   <script src="catalog.js" defer></script>
-  <script src="wishlist.js?v=bytebow-cheer" defer></script>
+  <script src="wishlist.js?v=heart-ranks" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -62,8 +62,26 @@
           <label>Collection<input name="category" list="collections" required><datalist id="collections"></datalist></label>
           <label>Price (optional)<input name="price" type="number" min="0" step=".01"></label>
           <label>Product link (optional)<input name="url" type="url"></label>
+          <label>Image (optional)<input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"></label>
+          <label>Emoji (optional)<input name="emoji" maxlength="16" placeholder="🎀"></label>
+          <label>Card color<select name="color">
+            <option value="">Surprise me</option>
+            <option value="pink">Candy pink</option>
+            <option value="lilac">Ribbon lilac</option>
+            <option value="blue">Arcade blue</option>
+            <option value="lemon">Lemon star</option>
+            <option value="cream">Vanilla cream</option>
+          </select></label>
+          <label>Heart rank<select name="rank">
+            <option value="0">Unranked</option>
+            <option value="1">♥ 1 heart</option>
+            <option value="2">♥♥ 2 hearts</option>
+            <option value="3">♥♥♥ 3 hearts</option>
+            <option value="4">♥♥♥♥ 4 hearts · top wish</option>
+          </select></label>
           <button type="submit" class="primary">Add wish</button>
         </form>
+        <p id="add-error" class="form-error" role="alert"></p>
       </section>
     </section>
     <section id="ideas" hidden aria-labelledby="ideas-title">
@@ -93,6 +111,8 @@
         <span class="pixel-heart cheer-heart cheer-left"></span>
         <span class="pixel-heart cheer-heart cheer-right"></span>
         <span class="pixel-heart cheer-heart cheer-top"></span>
+        <span class="pixel-heart cheer-heart finale-heart finale-left" hidden></span>
+        <span class="pixel-heart cheer-heart finale-heart finale-right" hidden></span>
       </div>
       <strong>Wish collected!</strong>
     </div>

@@ -1,6 +1,9 @@
 const wishlistKey = 'sugarbyte-v1';
 const budgetKey = 'sugarbyte-budget';
 const statuses = ['available', 'claimed', 'purchased', 'wrapped'];
+const cardColors = ['pink', 'lilac', 'blue', 'lemon', 'cream'];
+const rankLabels = ['Unranked', '1 heart', '2 hearts', '3 hearts', '4 hearts · top wish'];
+const rankValue = value => Number.isInteger(value) && value >= 1 && value <= 4 ? value : 0;
 const get = id => document.getElementById(id);
 const money = value => '$' + Number(value).toFixed(2);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -35,8 +38,9 @@ let data = loadWishlist();
 const planner = Boolean(get('plan'));
 const render = planner ? renderPlanner : renderWishlist;
 
-function save() {
-  localStorage.setItem(wishlistKey, JSON.stringify(data));
+function save(next) {
+  localStorage.setItem(wishlistKey, JSON.stringify(next));
+  data = next;
   render();
 }
 
@@ -49,21 +53,63 @@ function productURL(value) {
   }
 }
 
+function wishImage(value) {
+  if (typeof value !== 'string') return '';
+  if (/^[\w.-]+\.(?:jpe?g|png|webp|gif|avif)$/i.test(value)) return `assets/${encodeURIComponent(value)}`;
+  return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value) ? value : '';
+}
+
+async function readWishImage(file) {
+  if (!file.size) return '';
+  if (!/^image\/(?:jpeg|png|webp|gif|avif)$/.test(file.type) || file.size > 12 * 1024 * 1024) {
+    throw new Error('Choose a JPG, PNG, WebP, GIF, or AVIF up to 12 MB.');
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error('This image could not be opened. Try a different file.');
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/webp', .8);
+  } finally {
+    bitmap.close();
+  }
+}
+
+function rankControl(item) {
+  const rank = rankValue(item.rank);
+  const hearts = Array.from({ length: 4 }, (_, index) =>
+    `<span class="pixel-heart${index < rank ? ' rank-filled' : ''}"></span>`).join('');
+  return `<div class="rank-row" data-rank="${rank}">
+    <span class="rank-hearts" aria-hidden="true">${hearts}</span>
+    <select data-action="rank" aria-label="Heart rank for ${escapeHTML(item.name)}">
+      ${rankLabels.map((label, value) => `<option value="${value}" ${value === rank ? 'selected' : ''}>${label}</option>`).join('')}
+    </select>
+  </div>`;
+}
+
 function card(item) {
   const link = productURL(item.url);
-  const image = typeof item.img === 'string' && /^[\w.-]+\.(?:jpe?g|png|webp|gif|avif)$/i.test(item.img)
-    ? `<img src="assets/${encodeURIComponent(item.img)}" alt="${escapeHTML(item.name)}" loading="lazy" decoding="async">`
-    : '';
-  return `<article class="item" data-id="${item.id}">
+  const image = wishImage(item.img);
+  const color = cardColors.includes(item.color) ? ` data-color="${item.color}"` : '';
+  return `<article class="item" data-id="${item.id}"${color}>
     <div class="pic">
-      <span class="pic-placeholder" aria-hidden="true">${escapeHTML(item.emoji || '♡')}</span>${image}
+      <span class="pic-placeholder" aria-hidden="true" ${image ? 'hidden' : ''}>${escapeHTML(item.emoji || '♡')}</span>
+      ${image ? `<img src="${image}" alt="${escapeHTML(item.name)}" loading="lazy" decoding="async">` : ''}
     </div>
     <div class="card-copy">
       <div class="badges">
         <span class="tag">${escapeHTML(item.category)}</span>
         ${item.got ? '<span class="tag collected">✓ Collected</span>' : ''}
       </div>
-      <h3>${escapeHTML(item.name)}</h3>
+      <h3>${image && item.emoji ? `<span class="title-emoji" aria-hidden="true">${escapeHTML(item.emoji)}</span> ` : ''}${escapeHTML(item.name)}</h3>
+      ${planner ? '' : rankControl(item)}
       <p class="price">${item.price === null ? 'Price TBD' : money(item.price)}</p>
       ${link ? `<a class="product-link" href="${link}" target="_blank" rel="noopener noreferrer">Shop link ↗</a>` : ''}
       <div class="actions">
@@ -104,6 +150,7 @@ function renderWishlist() {
   get('progress').textContent = `${collected} / ${data.length} treasures collected`;
   get('meter').max = data.length || 1;
   get('meter').value = collected;
+  get('meter').classList.toggle('meter-complete', data.length > 0 && collected === data.length);
 }
 
 function renderPlannerStats() {
@@ -167,9 +214,16 @@ function setupWishlist() {
 
   function celebrate(item) {
     clearCheer();
-    cheer.append(get('cheer-template').content.cloneNode(true));
-    cheerStatus.textContent = `${item.name} collected!`;
-    cheerTimer = setTimeout(clearCheer, 3400);
+    const complete = data.every(wish => wish.got);
+    const bubble = get('cheer-template').content.firstElementChild.cloneNode(true);
+    if (complete) {
+      bubble.classList.add('cheer-finale');
+      bubble.querySelector('strong').textContent = 'All wishes collected!';
+      for (const heart of bubble.querySelectorAll('.finale-heart')) heart.hidden = false;
+    }
+    cheer.append(bubble);
+    cheerStatus.textContent = complete ? 'All wishes collected! Treasure shelf complete.' : `${item.name} collected!`;
+    cheerTimer = setTimeout(clearCheer, complete ? 5200 : 3400);
   }
 
   function showView() {
@@ -191,17 +245,21 @@ function setupWishlist() {
     get('search').focus();
   });
   get('cards').addEventListener('click', event => {
-    const button = event.target.closest('[data-action]');
+    const button = event.target.closest('button[data-action]');
     if (!button) return;
     const action = button.dataset.action;
-    const item = data.find(entry => entry.id === Number(button.closest('[data-id]').dataset.id));
+    const original = data.find(entry => entry.id === Number(button.closest('[data-id]').dataset.id));
+    const item = { ...original };
     if (action === 'toggle') item.got = !item.got;
     if (action === 'edit' && !editWish(item)) return;
-    if (action === 'remove') {
-      if (!confirm('Remove this wish?')) return;
-      data = data.filter(entry => entry !== item);
+    if (action === 'remove' && !confirm('Remove this wish?')) return;
+    try {
+      save(action === 'remove' ? data.filter(entry => entry !== original)
+        : data.map(entry => entry === original ? item : entry));
+    } catch {
+      alert('Could not save this change in your browser.');
+      return;
     }
-    save();
     if (action === 'toggle') {
       if (item.got) celebrate(item);
       else clearCheer();
@@ -209,20 +267,57 @@ function setupWishlist() {
     const replacement = get('cards').querySelector(`[data-id="${item.id}"] [data-action="${action}"]`);
     (replacement || get('cards').querySelector('button') || get('search')).focus();
   });
-  get('add').addEventListener('submit', event => {
+  get('cards').addEventListener('change', event => {
+    const select = event.target.closest('select[data-action="rank"]');
+    if (!select) return;
+    const id = Number(select.closest('[data-id]').dataset.id);
+    const item = data.find(entry => entry.id === id);
+    try {
+      save(data.map(entry => entry === item ? { ...entry, rank: rankValue(Number(select.value)) } : entry));
+      get('cards').querySelector(`[data-id="${id}"] select[data-action="rank"]`)?.focus();
+    } catch {
+      select.value = rankValue(item.rank);
+      alert('Could not save this rank in your browser.');
+    }
+  });
+  get('add').addEventListener('submit', async event => {
     event.preventDefault();
-    const fields = new FormData(event.target);
+    const form = event.currentTarget;
+    const button = form.querySelector('[type="submit"]');
+    if (button.disabled) return;
+    const error = get('add-error');
+    error.textContent = '';
+    const fields = new FormData(form);
     const name = fields.get('name').trim();
     const category = fields.get('category').trim();
-    if (!name || !category) return;
-    const price = fields.get('price');
-    const id = data.reduce((largest, item) => Math.max(largest, item.id), -1) + 1;
-    data.push({ id, name, category, price: price === '' ? null : Number(price),
-      url: fields.get('url'), img: '', emoji: '♡', got: false, status: 'available', claim: '' });
-    event.target.reset();
-    for (const field of ['search', 'category', 'filter']) get(field).value = '';
-    save();
-    get('cards').querySelector(`[data-id="${id}"] button`)?.focus();
+    if (!name || !category) {
+      error.textContent = 'Enter a name and a collection.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      const img = await readWishImage(fields.get('image'));
+      const price = fields.get('price');
+      const id = data.reduce((largest, item) => Math.max(largest, item.id), -1) + 1;
+      const wish = { id, name, category, price: price === '' ? null : Number(price),
+        url: fields.get('url'), img, emoji: fields.get('emoji').trim(),
+        color: fields.get('color'), rank: rankValue(Number(fields.get('rank'))),
+        got: false, status: 'available', claim: '' };
+      save([...data, wish]);
+      form.reset();
+      const filters = ['search', 'category', 'filter'].map(get);
+      if (filters.some(field => field.value)) {
+        for (const field of filters) field.value = '';
+        renderWishlist();
+      }
+      get('cards').querySelector(`[data-id="${id}"] button`)?.focus();
+    } catch (reason) {
+      error.textContent = reason.name === 'QuotaExceededError'
+        ? 'Your browser’s wishlist storage is full. Try adding the wish without an image.'
+        : reason.message || 'Could not save this wish in your browser.';
+    } finally {
+      button.disabled = false;
+    }
   });
   get('export').addEventListener('click', () => {
     const anchor = document.createElement('a');
@@ -238,8 +333,7 @@ function setupWishlist() {
       const backup = JSON.parse(await input.files[0].text());
       if (!validBackup(backup)) throw new Error('Invalid backup');
       if (confirm('Replace current wishlist with this backup?')) {
-        data = backup;
-        save();
+        save(backup);
       }
     } catch {
       alert('Could not restore this wishlist backup.');
@@ -255,7 +349,11 @@ function setupWishlist() {
 }
 
 document.addEventListener('error', event => {
-  if (event.target.matches?.('.pic img')) event.target.hidden = true;
+  if (!event.target.matches?.('.pic img')) return;
+  event.target.hidden = true;
+  event.target.previousElementSibling.hidden = false;
+  const titleEmoji = event.target.closest('.item').querySelector('.title-emoji');
+  if (titleEmoji) titleEmoji.hidden = true;
 }, true);
 window.addEventListener('storage', event => {
   if (event.key === budgetKey && planner) {
