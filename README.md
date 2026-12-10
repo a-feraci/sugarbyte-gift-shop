@@ -1,2 +1,2 @@
-# sugarbyte-gift-shop
-A cutecore wishlist, collectible inventory and creative gift-planning web application.
+# Sugarbyte Gift Shop
+Open index.html locally. Static HTML/CSS/JS prototype; no build tools. Wishlist and planning data are stored in localStorage and exportable as JSON. Product images are cropped from supplied screenshots. Prices are initial estimates or screenshot prices, not live. The gift planner is NOT private: do not publish it with secrets. Before shared deployment, separate child and adult routes/data, add authenticated access and server-enforced authorization (e.g. Supabase RLS), and keep child personal details and gift surprises out of public files. GitHub Pages alone cannot synchronize data or protect the adult planner. Review third-party image permissions before public publishing.
