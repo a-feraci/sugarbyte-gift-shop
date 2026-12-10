@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sugarbyte Gift Shop</title>
-  <link rel="stylesheet" href="arcade.css?v=heart-ranks">
+  <link rel="stylesheet" href="arcade.css?v=pin-board">
   <script src="catalog.js" defer></script>
-  <script src="wishlist.js?v=heart-ranks" defer></script>
+  <script src="wishlist.js?v=pin-board" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -47,10 +47,12 @@
     </section>
     <section id="wish" aria-labelledby="wish-title">
       <h2 id="wish-title">Treasure shelf</h2>
-      <div class="toolbar panel">
+      <div class="toolbar panel wishlist-filters">
         <label for="search">Find a treasure<input id="search" type="search" placeholder="Search by name or collection"></label>
         <label for="category">Collection<select id="category"><option value="">All collections</option></select></label>
         <label for="filter">Wish status<select id="filter"><option value="">All wishes</option><option value="wanted">Still wishing</option><option value="got">Collected</option></select></label>
+        <label for="rank-filter">Heart rank<select id="rank-filter"><option value="">All ranks</option><option value="4">4 hearts</option><option value="3">3 hearts</option><option value="2">2 hearts</option><option value="1">1 heart</option><option value="0">Unranked</option></select></label>
+        <label for="rank-order">Sort wishes<select id="rank-order"><option value="">Original order</option><option value="high">Most hearts first</option><option value="low">Fewest hearts first</option></select></label>
         <button id="clear" type="button">Clear filters</button>
       </div>
       <p id="results" class="results" role="status"></p>
@@ -72,13 +74,11 @@
             <option value="lemon">Lemon star</option>
             <option value="cream">Vanilla cream</option>
           </select></label>
-          <label>Heart rank<select name="rank">
-            <option value="0">Unranked</option>
-            <option value="1">♥ 1 heart</option>
-            <option value="2">♥♥ 2 hearts</option>
-            <option value="3">♥♥♥ 3 hearts</option>
-            <option value="4">♥♥♥♥ 4 hearts · top wish</option>
-          </select></label>
+          <fieldset class="rank-field">
+            <legend>Heart rank</legend>
+            <input name="rank" type="hidden" value="0">
+            <div id="add-rank"></div>
+          </fieldset>
           <button type="submit" class="primary">Add wish</button>
         </form>
         <p id="add-error" class="form-error" role="alert"></p>
@@ -86,11 +86,41 @@
     </section>
     <section id="ideas" hidden aria-labelledby="ideas-title">
       <h2 id="ideas-title">Design Lab</h2>
+      <section class="panel bag-project" aria-labelledby="bag-title">
+        <h3 id="bag-title">Pink Girl Multiverse ita bag</h3>
+        <div class="bag-layouts">
+          <figure class="bag-plan">
+            <figcaption><strong>Front · Natsuki’s bake sale</strong> <span>Center the main charm and tuck cupcakes into opposite corners.</span></figcaption>
+            <div class="ita-bag">
+              <div class="bag-window bag-front">
+                <span class="bag-pin front-club"><span aria-hidden="true">📖</span> Literature Club</span>
+                <span class="bag-pin front-cupcake" aria-hidden="true">🧁</span>
+                <span class="bag-pin front-star"><span class="pixel-heart" aria-hidden="true"></span></span>
+                <span class="bag-pin front-main"><span aria-hidden="true">🎀</span> Natsuki</span>
+                <span class="bag-pin front-cupcake-two" aria-hidden="true">🧁</span>
+                <span class="bag-pin front-letter" aria-hidden="true">💌</span>
+                <span class="bag-pin front-heart"><span class="pixel-heart" aria-hidden="true"></span></span>
+              </div>
+            </div>
+          </figure>
+          <figure class="bag-plan">
+            <figcaption><strong>Back · Pink Girl Multiverse</strong> <span>Give each charm its own spot, with stars, bows and pearls in the gaps.</span></figcaption>
+            <div class="ita-bag ita-bag-back">
+              <div class="bag-window bag-back">
+                <span class="bag-pin"><span aria-hidden="true">🎧</span> Luka</span>
+                <span class="bag-pin"><span aria-hidden="true">🏹</span> Madoka</span>
+                <span class="bag-pin"><span aria-hidden="true">💻</span> KAngel</span>
+                <span class="bag-trim"><span aria-hidden="true">✦</span> Jirachi stars <span aria-hidden="true">◦ 🎀 ◦</span></span>
+                <span class="bag-pin"><span aria-hidden="true">🖤</span> Misa</span>
+                <span class="bag-pin"><span aria-hidden="true">🌸</span> Ochaco</span>
+                <span class="bag-pin"><span aria-hidden="true">🎀</span> Sylveon</span>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <h3 class="collection-heading">Themed gift collections</h3>
       <div id="themes" class="grid"></div>
-      <div class="panel add-panel">
-        <h3>Pink Girl Multiverse ita bag</h3>
-        <p>Front: Natsuki, cupcakes, pink pixel hearts and literature club stickers. Back: Luka, Madoka, KAngel, Misa, Ochaco and Sylveon. Fill gaps with Jirachi stars, ribbon bows and pearls.</p>
-      </div>
     </section>
     <details class="panel backup">
       <summary>Wishlist backup</summary>

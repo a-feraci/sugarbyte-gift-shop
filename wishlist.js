@@ -82,15 +82,17 @@ async function readWishImage(file) {
   }
 }
 
-function rankControl(item) {
-  const rank = rankValue(item.rank);
-  const hearts = Array.from({ length: 4 }, (_, index) =>
-    `<span class="pixel-heart${index < rank ? ' rank-filled' : ''}"></span>`).join('');
-  return `<div class="rank-row" data-rank="${rank}">
-    <span class="rank-hearts" aria-hidden="true">${hearts}</span>
-    <select data-action="rank" aria-label="Heart rank for ${escapeHTML(item.name)}">
-      ${rankLabels.map((label, value) => `<option value="${value}" ${value === rank ? 'selected' : ''}>${label}</option>`).join('')}
-    </select>
+function rankControl(rank, label) {
+  const hearts = rankLabels.slice(1).map((text, index) => {
+    const value = index + 1;
+    const selected = value === rank;
+    return `<button type="button" class="rank-button" data-rank-choice="${value}"
+      aria-label="${text}" aria-pressed="${selected}" title="${selected ? 'Click again to clear' : text}">
+      <span aria-hidden="true" class="pixel-heart${value <= rank ? ' rank-filled' : ''}"></span>
+    </button>`;
+  }).join('');
+  return `<div class="rank-row" data-rank="${rank}" role="group" aria-label="${escapeHTML(label)}">
+    ${hearts}
   </div>`;
 }
 
@@ -109,7 +111,7 @@ function card(item) {
         ${item.got ? '<span class="tag collected">✓ Collected</span>' : ''}
       </div>
       <h3>${image && item.emoji ? `<span class="title-emoji" aria-hidden="true">${escapeHTML(item.emoji)}</span> ` : ''}${escapeHTML(item.name)}</h3>
-      ${planner ? '' : rankControl(item)}
+      ${planner ? '' : rankControl(rankValue(item.rank), `Heart rank for ${item.name}`)}
       <p class="price">${item.price === null ? 'Price TBD' : money(item.price)}</p>
       ${link ? `<a class="product-link" href="${link}" target="_blank" rel="noopener noreferrer">Shop link ↗</a>` : ''}
       <div class="actions">
@@ -139,9 +141,20 @@ function renderWishlist() {
   get('collections').innerHTML = options;
   const query = get('search').value.trim().toLowerCase();
   const status = get('filter').value;
+  const rankFilter = get('rank-filter').value;
+  const order = get('rank-order').value;
   const matches = data.filter(item => (!selected || item.category === selected)
     && (!status || (status === 'got' ? item.got : !item.got))
+    && (rankFilter === '' || rankValue(item.rank) === Number(rankFilter))
     && `${item.name} ${item.category}`.toLowerCase().includes(query));
+  if (order) {
+    matches.sort((left, right) => {
+      const leftRank = rankValue(left.rank);
+      const rightRank = rankValue(right.rank);
+      if (!leftRank || !rightRank) return Number(!leftRank) - Number(!rightRank);
+      return order === 'high' ? rightRank - leftRank : leftRank - rightRank;
+    });
+  }
   get('cards').innerHTML = matches.map(card).join('');
   get('results').textContent = matches.length
     ? `${matches.length} of ${data.length} wishes`
@@ -204,7 +217,28 @@ function setupPlanner() {
 function setupWishlist() {
   const cheer = get('cheer');
   const cheerStatus = get('cheer-status');
+  const filterIds = ['search', 'category', 'filter', 'rank-filter', 'rank-order'];
+  const addRank = get('add-rank');
+  const rankField = get('add').elements.rank;
   let cheerTimer;
+
+  function renderAddRank() {
+    addRank.innerHTML = rankControl(rankValue(Number(rankField.value)), 'Rank this wish');
+  }
+
+  function clickedRank(button, current) {
+    const chosen = Number(button.dataset.rankChoice);
+    return chosen === current ? 0 : rankValue(chosen);
+  }
+
+  renderAddRank();
+  addRank.addEventListener('click', event => {
+    const button = event.target.closest('[data-rank-choice]');
+    if (!button) return;
+    rankField.value = clickedRank(button, Number(rankField.value));
+    renderAddRank();
+    addRank.querySelector(`[data-rank-choice="${button.dataset.rankChoice}"]`)?.focus();
+  });
 
   function clearCheer() {
     clearTimeout(cheerTimer);
@@ -234,13 +268,14 @@ function setupWishlist() {
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    if (location.hash === '#ideas' || location.hash === '#wish') get(view).scrollIntoView();
   }
 
   showView();
   window.addEventListener('hashchange', showView);
-  for (const id of ['search', 'category', 'filter']) get(id).addEventListener('input', renderWishlist);
+  for (const id of filterIds) get(id).addEventListener('input', renderWishlist);
   get('clear').addEventListener('click', () => {
-    for (const id of ['search', 'category', 'filter']) get(id).value = '';
+    for (const id of filterIds) get(id).value = '';
     renderWishlist();
     get('search').focus();
   });
@@ -267,16 +302,17 @@ function setupWishlist() {
     const replacement = get('cards').querySelector(`[data-id="${item.id}"] [data-action="${action}"]`);
     (replacement || get('cards').querySelector('button') || get('search')).focus();
   });
-  get('cards').addEventListener('change', event => {
-    const select = event.target.closest('select[data-action="rank"]');
-    if (!select) return;
-    const id = Number(select.closest('[data-id]').dataset.id);
+  get('cards').addEventListener('click', event => {
+    const button = event.target.closest('button[data-rank-choice]');
+    if (!button) return;
+    const id = Number(button.closest('[data-id]').dataset.id);
     const item = data.find(entry => entry.id === id);
+    const rank = clickedRank(button, rankValue(item.rank));
     try {
-      save(data.map(entry => entry === item ? { ...entry, rank: rankValue(Number(select.value)) } : entry));
-      get('cards').querySelector(`[data-id="${id}"] select[data-action="rank"]`)?.focus();
+      save(data.map(entry => entry === item ? { ...entry, rank } : entry));
+      const replacement = get('cards').querySelector(`[data-id="${id}"] [data-rank-choice="${button.dataset.rankChoice}"]`);
+      (replacement || get('rank-filter')).focus();
     } catch {
-      select.value = rankValue(item.rank);
       alert('Could not save this rank in your browser.');
     }
   });
@@ -305,12 +341,14 @@ function setupWishlist() {
         got: false, status: 'available', claim: '' };
       save([...data, wish]);
       form.reset();
-      const filters = ['search', 'category', 'filter'].map(get);
+      rankField.value = '0';
+      renderAddRank();
+      const filters = filterIds.map(get);
       if (filters.some(field => field.value)) {
         for (const field of filters) field.value = '';
         renderWishlist();
       }
-      get('cards').querySelector(`[data-id="${id}"] button`)?.focus();
+      get('cards').querySelector(`[data-id="${id}"] [data-action="toggle"]`)?.focus();
     } catch (reason) {
       error.textContent = reason.name === 'QuotaExceededError'
         ? 'Your browser’s wishlist storage is full. Try adding the wish without an image.'
