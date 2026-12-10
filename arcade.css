@@ -142,7 +142,64 @@ progress::-moz-progress-bar { background: var(--cherry); }
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px) rotate(-9deg); }
 }
-@media (prefers-reduced-motion: reduce) { .float-heart { animation: none; } }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cheer {
+  position: fixed;
+  z-index: 3;
+  inset-inline: 0;
+  bottom: max(.85rem, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  padding-inline: 1rem;
+  pointer-events: none;
+}
+.cheer-bubble {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  max-width: 100%;
+  padding: .35rem .95rem .35rem .45rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  background: var(--lemon);
+  box-shadow: 3px 4px 0 var(--ink);
+}
+.cheer-art { position: relative; flex: none; width: 4.8rem; }
+.cheer-art img {
+  display: block;
+  width: 3.15rem;
+  height: auto;
+  margin-inline: auto;
+  animation: bytebow-hop .55s ease-out both;
+}
+.cheer-heart {
+  position: absolute;
+  width: .7rem;
+  animation: cheer-heart .55s ease-out both;
+}
+.cheer-left { left: 0; top: 48%; --rise: -7px; --drift: -4px; }
+.cheer-right { right: 0; top: 36%; --rise: -10px; --drift: 4px; background: var(--berry); }
+.cheer-top { right: .5rem; top: 7%; --rise: -11px; --drift: 2px; }
+@keyframes bytebow-hop {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-8px) rotate(-7deg); }
+}
+@keyframes cheer-heart {
+  0% { transform: scale(.55); }
+  55% { transform: translate(var(--drift), var(--rise)) scale(1.15); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-heart, .cheer-art img, .cheer-heart { animation: none; }
+}
 
 .panel, .item {
   border: 2px solid var(--ink);

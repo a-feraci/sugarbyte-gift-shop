@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sugarbyte Gift Shop</title>
-  <link rel="stylesheet" href="arcade.css?v=bytebow">
+  <link rel="stylesheet" href="arcade.css?v=bytebow-cheer">
   <script src="catalog.js" defer></script>
-  <script src="wishlist.js" defer></script>
+  <script src="wishlist.js?v=bytebow-cheer" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -84,5 +84,18 @@
     </details>
   </main>
   <footer><span class="pixel-heart" aria-hidden="true"></span> Sugarbyte Gift Shop</footer>
+  <div id="cheer" class="cheer" aria-hidden="true"></div>
+  <p id="cheer-status" class="visually-hidden" role="status"></p>
+  <template id="cheer-template">
+    <div class="cheer-bubble">
+      <div class="cheer-art">
+        <img src="assets/bytebow.png" alt="" width="480" height="480">
+        <span class="pixel-heart cheer-heart cheer-left"></span>
+        <span class="pixel-heart cheer-heart cheer-right"></span>
+        <span class="pixel-heart cheer-heart cheer-top"></span>
+      </div>
+      <strong>Wish collected!</strong>
+    </div>
+  </template>
 </body>
 </html>

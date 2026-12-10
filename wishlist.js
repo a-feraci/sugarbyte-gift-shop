@@ -155,6 +155,23 @@ function setupPlanner() {
 }
 
 function setupWishlist() {
+  const cheer = get('cheer');
+  const cheerStatus = get('cheer-status');
+  let cheerTimer;
+
+  function clearCheer() {
+    clearTimeout(cheerTimer);
+    cheer.replaceChildren();
+    cheerStatus.textContent = '';
+  }
+
+  function celebrate(item) {
+    clearCheer();
+    cheer.append(get('cheer-template').content.cloneNode(true));
+    cheerStatus.textContent = `${item.name} collected!`;
+    cheerTimer = setTimeout(clearCheer, 3400);
+  }
+
   function showView() {
     const view = location.hash === '#ideas' ? 'ideas' : 'wish';
     for (const link of document.querySelectorAll('[data-view]')) {
@@ -185,6 +202,10 @@ function setupWishlist() {
       data = data.filter(entry => entry !== item);
     }
     save();
+    if (action === 'toggle') {
+      if (item.got) celebrate(item);
+      else clearCheer();
+    }
     const replacement = get('cards').querySelector(`[data-id="${item.id}"] [data-action="${action}"]`);
     (replacement || get('cards').querySelector('button') || get('search')).focus();
   });
