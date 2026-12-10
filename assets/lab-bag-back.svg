@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" fill="none">
+  <defs><pattern id="gingham" width="42" height="42" patternUnits="userSpaceOnUse"><path fill="#FFF7F5" d="M0 0h42v42H0z"/><path fill="#FFB6D9" opacity=".58" d="M0 0h21v42H0zM0 0h42v21H0z"/></pattern></defs>
+  <g stroke="#382B45" stroke-width="7" stroke-linejoin="round">
+    <path d="M182 110V86q0-56 61-56h154q61 0 61 56v24h-25V87q0-33-37-33H244q-37 0-37 33v23z" fill="#D5C3FF"/>
+    <rect x="36" y="92" width="576" height="322" rx="55" fill="#382B45"/>
+    <rect x="25" y="81" width="576" height="322" rx="55" fill="#D5C3FF"/>
+    <rect x="46" y="101" width="534" height="282" rx="42" fill="url(#gingham)" stroke-width="3"/>
+    <path d="M318 371C234 321 114 250 114 177c0-73 91-91 147-55 25 16 42 35 57 57 13-23 34-43 58-57 56-35 146-18 146 55 0 73-120 145-204 194z" fill="#FFF7F5"/><path d="M317 349C233 300 135 239 135 178q0-54 58-56" stroke="#BDE7FF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M100 104h404" stroke="#382B45" stroke-width="5" stroke-dasharray="4 4"/>
+    <path d="M506 97h32v13h-32z" fill="#FFF0B5" stroke-width="3"/>
+    <path d="M529 110v18q8 12 17 0v-12" stroke-width="4"/>
+  </g>
+</svg>

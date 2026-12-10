@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sugarbyte Gift Shop</title>
-  <link rel="stylesheet" href="arcade.css?v=pin-board">
+  <link rel="stylesheet" href="arcade.css?v=bag-studio">
   <script src="catalog.js" defer></script>
-  <script src="wishlist.js?v=pin-board" defer></script>
+  <script src="wishlist.js?v=bag-studio" defer></script>
+  <script src="design-lab.js" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -88,39 +89,49 @@
       <h2 id="ideas-title">Design Lab</h2>
       <section class="panel bag-project" aria-labelledby="bag-title">
         <h3 id="bag-title">Pink Girl Multiverse ita bag</h3>
+        <p class="lab-help" id="bag-help">Drag a charm, or select one and tap a new spot on its bag. Use arrow keys to nudge a focused charm.</p>
         <div class="bag-layouts">
           <figure class="bag-plan">
-            <figcaption><strong>Front · Natsuki’s bake sale</strong> <span>Center the main charm and tuck cupcakes into opposite corners.</span></figcaption>
-            <div class="ita-bag">
-              <div class="bag-window bag-front">
-                <span class="bag-pin front-club"><span aria-hidden="true">📖</span> Literature Club</span>
-                <span class="bag-pin front-cupcake" aria-hidden="true">🧁</span>
-                <span class="bag-pin front-star"><span class="pixel-heart" aria-hidden="true"></span></span>
-                <span class="bag-pin front-main"><span aria-hidden="true">🎀</span> Natsuki</span>
-                <span class="bag-pin front-cupcake-two" aria-hidden="true">🧁</span>
-                <span class="bag-pin front-letter" aria-hidden="true">💌</span>
-                <span class="bag-pin front-heart"><span class="pixel-heart" aria-hidden="true"></span></span>
-              </div>
+            <figcaption id="bag-front-label"><strong>Front · Natsuki’s bake sale</strong> <span>Full window</span></figcaption>
+            <div class="ita-bag lab-bag">
+              <img src="assets/lab-bag-front.svg" alt="" width="640" height="440" loading="lazy">
+              <div class="lab-board bag-front" data-side="front" role="group" aria-labelledby="bag-front-label" aria-describedby="bag-help"></div>
             </div>
           </figure>
           <figure class="bag-plan">
-            <figcaption><strong>Back · Pink Girl Multiverse</strong> <span>Give each charm its own spot, with stars, bows and pearls in the gaps.</span></figcaption>
-            <div class="ita-bag ita-bag-back">
-              <div class="bag-window bag-back">
-                <span class="bag-pin"><span aria-hidden="true">🎧</span> Luka</span>
-                <span class="bag-pin"><span aria-hidden="true">🏹</span> Madoka</span>
-                <span class="bag-pin"><span aria-hidden="true">💻</span> KAngel</span>
-                <span class="bag-trim"><span aria-hidden="true">✦</span> Jirachi stars <span aria-hidden="true">◦ 🎀 ◦</span></span>
-                <span class="bag-pin"><span aria-hidden="true">🖤</span> Misa</span>
-                <span class="bag-pin"><span aria-hidden="true">🌸</span> Ochaco</span>
-                <span class="bag-pin"><span aria-hidden="true">🎀</span> Sylveon</span>
-              </div>
+            <figcaption id="bag-back-label"><strong>Back · Pink Girl Multiverse</strong> <span>Heart window</span></figcaption>
+            <div class="ita-bag lab-bag">
+              <img src="assets/lab-bag-back.svg" alt="" width="640" height="440" loading="lazy">
+              <div class="lab-board bag-back" data-side="back" role="group" aria-labelledby="bag-back-label" aria-describedby="bag-help"></div>
             </div>
           </figure>
         </div>
+        <div class="lab-controls">
+          <label>Side <select id="lab-side"><option value="front">Front</option><option value="back">Back</option></select></label>
+          <label>Decoration <select id="lab-charm"></select></label>
+          <button id="lab-add" type="button" class="primary">Add decoration</button>
+          <button id="lab-remove" type="button" disabled>Remove selected</button>
+          <button id="lab-reset" type="button">Reset bag layout</button>
+        </div>
+        <p id="lab-status" class="lab-help" role="status"></p>
       </section>
       <h3 class="collection-heading">Themed gift collections</h3>
       <div id="themes" class="grid"></div>
+      <section class="panel basket-project" aria-labelledby="basket-title">
+        <h3 id="basket-title">Build a Brrr Basket</h3>
+        <div class="lab-controls">
+          <label>Basket name <input id="basket-name" maxlength="70" placeholder="Snow Day Basket"></label>
+          <label>Add a wishlist item <select id="basket-wish"></select></label>
+          <button id="basket-add" type="button" class="primary">Add to basket</button>
+        </div>
+        <ul id="basket-items" class="basket-items"></ul>
+        <p class="lab-help">Bag and basket drafts autosave in this browser. Download a copy to share yourself. Private wishlist submissions will come with sign-in.</p>
+        <div class="lab-controls">
+          <button id="lab-export" type="button">Download design draft</button>
+          <label>Open a design draft <input id="lab-import" type="file" accept=".json,application/json"></label>
+        </div>
+        <p id="basket-status" class="lab-help" role="status"></p>
+      </section>
     </section>
     <details class="panel backup">
       <summary>Wishlist backup</summary>
