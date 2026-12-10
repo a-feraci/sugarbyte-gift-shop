@@ -51,7 +51,7 @@ nav [aria-current], .primary { background: var(--pink); }
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
   align-items: center;
   gap: 1rem;
   margin: 2rem 0 2.4rem;
@@ -74,7 +74,7 @@ nav [aria-current], .primary { background: var(--pink); }
   letter-spacing: .08em;
 }
 .hero h1 {
-  font-size: clamp(2.65rem, 7.4vw, 6.25rem);
+  font-size: clamp(2.65rem, 6.7vw, 5.25rem);
   line-height: .98;
   letter-spacing: -.065em;
   font-weight: 1000;
@@ -99,17 +99,45 @@ progress {
 progress::-webkit-progress-bar { background: var(--cream); }
 progress::-webkit-progress-value { background: var(--cherry); }
 progress::-moz-progress-bar { background: var(--cherry); }
-.hero-art { position: relative; width: min(100%, 28rem); margin-inline: auto; }
+.hero-art { position: relative; min-width: 0; width: 100%; margin: 0; padding: .7rem .45rem 2.6rem 0; }
 .hero-art img { display: block; width: 100%; height: auto; }
+.storefront-art {
+  border: 3px solid var(--ink);
+  border-radius: 1.1rem;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.mascot-sticker {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  width: clamp(6.25rem, 13vw, 10rem);
+  text-align: center;
+}
+.mascot-sticker img {
+  filter: drop-shadow(2px 0 0 var(--cream)) drop-shadow(-2px 0 0 var(--cream))
+    drop-shadow(0 2px 0 var(--cream)) drop-shadow(0 -2px 0 var(--cream));
+}
+.mascot-sticker span {
+  display: inline-block;
+  color: var(--ink);
+  background: var(--lemon);
+  border: 2px solid var(--ink);
+  border-radius: .55rem;
+  padding: .2rem .35rem;
+  font: 850 clamp(.67rem, 1.5vw, .86rem) ui-monospace, monospace;
+  transform: rotate(-5deg);
+  white-space: nowrap;
+}
 .pixel-heart { display: inline-block; flex: none; width: 1.3rem; aspect-ratio: 1; background: var(--cherry); clip-path: var(--heart); }
 .float-heart {
   position: absolute;
   width: clamp(1rem, 4vw, 2.4rem);
   animation: heart-drift 3.2s ease-in-out 1 alternate both;
 }
-.heart-one { top: 10%; left: 5%; }
-.heart-two { top: 4%; right: 11%; background: var(--lemon); animation-delay: .3s; }
-.heart-three { bottom: 7%; right: 9%; background: var(--cream); animation-delay: .6s; }
+.heart-one { top: 1%; left: 5%; }
+.heart-two { top: 1%; right: 11%; background: var(--lemon); animation-delay: .3s; }
+.heart-three { bottom: 3%; right: 38%; background: var(--cream); animation-delay: .6s; }
 @keyframes heart-drift {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px) rotate(-9deg); }
@@ -184,10 +212,12 @@ footer .pixel-heart { width: .85rem; vertical-align: middle; }
 
 @media (max-width: 47rem) {
   .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { grid-template-columns: 1fr; gap: 1rem; }
+  .hero-art { max-width: 33rem; margin-inline: auto; }
 }
 @media (max-width: 34rem) {
-  .hero { grid-template-columns: 1fr; gap: .6rem; }
-  .hero-art { max-width: 16rem; }
+  .hero { gap: .6rem; }
+  .hero-art { padding-bottom: 3rem; }
   .masthead-inner { align-items: flex-start; flex-direction: column; }
   .toolbar > :first-child { grid-column: 1 / -1; }
   .planner .toolbar { grid-template-columns: 1fr; }

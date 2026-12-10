@@ -6,4 +6,4 @@ Wishlist entries and budget still use the `sugarbyte-v1` and `sugarbyte-budget` 
 
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 
-The Candy Glitch interface uses original CSS pixel hearts, patterns and an original SVG arcade charm. Generated mascot and storefront illustrations are future artwork. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.
+The Candy Glitch homepage features Bytebow and the Sugarbyte storefront, two original generated illustrations. The interface uses CSS pixel hearts and patterns. The earlier SVG arcade charm is still available in `assets/`. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.

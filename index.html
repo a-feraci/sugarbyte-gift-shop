@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sugarbyte Gift Shop</title>
-  <link rel="stylesheet" href="arcade.css">
+  <link rel="stylesheet" href="arcade.css?v=bytebow">
   <script src="catalog.js" defer></script>
   <script src="wishlist.js" defer></script>
 </head>
@@ -29,12 +29,21 @@
           <progress id="meter" max="1" value="0"></progress>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <img src="assets/arcade-charm.svg" alt="" width="450" height="330">
-        <span class="pixel-heart float-heart heart-one"></span>
-        <span class="pixel-heart float-heart heart-two"></span>
-        <span class="pixel-heart float-heart heart-three"></span>
-      </div>
+      <figure class="hero-art">
+        <img class="storefront-art" src="assets/storefront.jpg"
+          srcset="assets/storefront-small.jpg 640w, assets/storefront.jpg 1200w"
+          sizes="(max-width: 47rem) calc(100vw - 5rem), (max-width: 77rem) 48vw, 37rem"
+          alt="Sugarbyte Gift Shop with a striped pink awning, glowing windows, and a tiny claw machine."
+          width="1200" height="800" fetchpriority="high">
+        <span class="pixel-heart float-heart heart-one" aria-hidden="true"></span>
+        <span class="pixel-heart float-heart heart-two" aria-hidden="true"></span>
+        <span class="pixel-heart float-heart heart-three" aria-hidden="true"></span>
+        <figcaption class="mascot-sticker">
+          <img src="assets/bytebow.png" alt="A waving arcade bunny with a pink gingham bow and star wand"
+            width="480" height="480">
+          <span>Meet Bytebow!</span>
+        </figcaption>
+      </figure>
     </section>
     <section id="wish" aria-labelledby="wish-title">
       <h2 id="wish-title">Treasure shelf</h2>
