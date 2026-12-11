@@ -67,6 +67,8 @@ let unmountStudio;
 let buyerNotices = [];
 let noticeVersion = 0;
 let personalClaims = new Set();
+let personalSyncVersion = 0;
+let pendingPersonalSaves = 0;
 const studioCollections = new Set(['Brrr Basket Studio', 'Ita Bag Studio']);
 
 function readPreference(key) {
@@ -100,25 +102,88 @@ function renderPersonalClaims() {
   const progress = get('private-personal-claim-progress');
   progress.max = total || 1;
   progress.value = marked;
+  for (const { wish, card } of wishRows) {
+    const button = card.querySelector('.private-personal-claim');
+    paintPersonalClaim(button, personalClaims.has(wish.id));
+  }
+}
+
+function paintPersonalClaim(button, marked) {
+  button.setAttribute('aria-pressed', String(marked));
+  button.textContent = marked ? '✓ Claimed' : '♡ Claimed';
+}
+
+function upsertPersonalClaims(rows, ignoreDuplicates = false) {
+  return client.from('sugarbyte_personal_wish_marks')
+    .upsert(rows, { onConflict: 'user_id,list_id,wish_id', ignoreDuplicates });
+}
+
+async function readPersonalClaims(current, wishes) {
+  const identity = userId;
+  if (wishes) {
+    const key = personalClaimsKey(current);
+    let saved;
+    try { saved = JSON.parse(readPreference(key)); } catch { /* Ignore an unreadable local copy. */ }
+    if (Array.isArray(saved)) {
+      const wanted = new Set(saved);
+      const rows = wishes.filter(wish => !wish.archived && wanted.has(wish.id)).map(wish => ({
+        user_id: identity, list_id: current.list_id, wish_id: wish.id, marked: true
+      }));
+      // Keep a server-side undo even when a different device has an older local mark.
+      if (rows.length) ok(await upsertPersonalClaims(rows, true));
+      savePreference(key, 'null');
+    }
+  }
+  const rows = ok(await client.from('sugarbyte_personal_wish_marks').select('wish_id')
+    .eq('user_id', identity).eq('list_id', current.list_id).eq('marked', true));
+  return new Set(rows.map(row => row.wish_id));
 }
 
 function personalClaimButton(wish, current) {
   const button = element('button', '♡ Claimed', 'private-personal-claim');
   button.type = 'button';
   button.setAttribute('aria-label', `Claimed: ${wish.name}`);
-  button.setAttribute('aria-pressed', String(personalClaims.has(wish.id)));
-  button.addEventListener('click', () => {
+  paintPersonalClaim(button, personalClaims.has(wish.id));
+  button.addEventListener('click', async () => {
     if (membership !== current) return;
-    if (personalClaims.has(wish.id)) personalClaims.delete(wish.id);
-    else personalClaims.add(wish.id);
-    savePreference(personalClaimsKey(current), JSON.stringify([...personalClaims]));
-    button.setAttribute('aria-pressed', String(personalClaims.has(wish.id)));
-    button.textContent = personalClaims.has(wish.id) ? '✓ Claimed' : '♡ Claimed';
-    renderPersonalClaims();
+    const marked = !personalClaims.has(wish.id);
+    const version = loadVersion;
+    ++personalSyncVersion;
+    ++pendingPersonalSaves;
+    button.disabled = true;
+    const syncStatus = get('private-personal-claim-status');
+    syncStatus.textContent = '';
+    try {
+      ok(await upsertPersonalClaims([{ user_id: userId, list_id: current.list_id, wish_id: wish.id, marked }]));
+      if (version !== loadVersion) return;
+      if (marked) personalClaims.add(wish.id);
+      else personalClaims.delete(wish.id);
+      renderPersonalClaims();
+    } catch {
+      if (version === loadVersion) syncStatus.textContent = 'Could not save this mark. Tap again to retry.';
+    } finally {
+      --pendingPersonalSaves;
+      button.disabled = false;
+    }
   });
-  if (personalClaims.has(wish.id)) button.textContent = '✓ Claimed';
   return button;
 }
+
+document.addEventListener('visibilitychange', async () => {
+  const current = membership;
+  const panel = get('private-personal-claims');
+  if (document.hidden || panel.hidden || !current || pendingPersonalSaves) return;
+  const version = loadVersion;
+  const syncVersion = ++personalSyncVersion;
+  try {
+    const marks = await readPersonalClaims(current);
+    if (version !== loadVersion || syncVersion !== personalSyncVersion) return;
+    personalClaims = marks;
+    renderPersonalClaims();
+  } catch {
+    // Keep the last confirmed progress until the next refresh.
+  }
+});
 const chimeKey = 'sugarbyte-private-chimes';
 chimes.checked = readPreference(chimeKey) === 'on';
 chimes.addEventListener('change', () => savePreference(chimeKey, chimes.checked ? 'on' : 'off'));
@@ -281,6 +346,7 @@ function clearPrivateContent() {
   wishRows = [];
   personalClaims = new Set();
   get('private-personal-claims').hidden = true;
+  get('private-personal-claim-status').textContent = '';
   get('private-wish-count').textContent = '';
   get('private-budget-balance').textContent = '';
   for (const id of ['private-wishes', 'private-designs', 'private-picks', 'private-checklist', 'private-shopping-totals']) get(id).replaceChildren();
@@ -427,7 +493,7 @@ function claimButton(label, action, wish, claim, current) {
   return button;
 }
 
-function wishCard(wish, claim, current, version) {
+function wishCard(wish, claim, current, version, showPersonalClaims) {
   const card = element('article', '', 'item private-card');
   const picture = element('div', '', 'pic');
   const content = element('div', '', 'card-copy');
@@ -492,7 +558,7 @@ function wishCard(wish, claim, current, version) {
   } else if (current.role !== 'editor') {
     appendClaimActions(content, wish, claim, current);
   }
-  if (tracksPersonalClaims(current)) content.append(personalClaimButton(wish, current));
+  if (showPersonalClaims) content.append(personalClaimButton(wish, current));
   return card;
 }
 
@@ -875,20 +941,22 @@ async function loadRoom(message = '') {
     const [wishes, claims] = (await Promise.all(requests)).map(ok);
     if (version !== loadVersion) return;
     if (canClaim) updateCart(wishes, claims);
-    const showPersonalClaims = tracksPersonalClaims(current);
+    let showPersonalClaims = tracksPersonalClaims(current);
     if (showPersonalClaims) {
       try {
-        const saved = JSON.parse(readPreference(personalClaimsKey(current)));
-        if (Array.isArray(saved)) personalClaims = new Set(saved.filter(id => typeof id === 'string'));
+        const marks = await readPersonalClaims(current, wishes);
+        if (version !== loadVersion) return;
+        personalClaims = marks;
       } catch {
-        // A malformed saved value starts with no marked wishes.
+        if (version !== loadVersion) return;
+        showPersonalClaims = false;
       }
     }
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
     wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
       const claim = claimMap.get(wish.id);
       return { wish, claim, price: linePrice(wish), rank: heartRank(wish.heart_rank),
-        card: view === 'wishes' ? wishCard(wish, claim, current, version) : null };
+        card: view === 'wishes' ? wishCard(wish, claim, current, version, showPersonalClaims) : null };
     });
     if (view === 'shopping') {
       renderChecklist(current);
@@ -915,7 +983,8 @@ async function loadRoom(message = '') {
         get('private-picks').replaceChildren(element('p', 'The wishlist on this device could not be opened.'));
       }
     }
-    status.textContent = message;
+    status.textContent = message || (tracksPersonalClaims(current) && !showPersonalClaims
+      ? 'Your wishes loaded. Refresh to try syncing Claimed marks again.' : '');
   } catch {
     if (version === loadVersion) status.textContent = 'Could not load this wishlist. Try refreshing or sign in again.';
   }
