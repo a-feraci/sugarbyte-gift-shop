@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=studio-collections">
+  <link rel="stylesheet" href="private-wishlist.css?v=wish-tour">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=studio-collections" type="module"></script>
+  <script src="private-wishlist.js?v=wish-tour" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -36,6 +36,7 @@
           <a id="private-ita-link" href="private.html?view=ita" hidden>Ita Bag Studio</a>
           <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
+          <button type="button" id="private-tour-open" hidden>Bytebow’s quick tour</button>
           <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
           <button id="private-signout" type="button" hidden>Sign out</button>
         </nav>
@@ -73,6 +74,26 @@
         <label class="private-check"><input id="private-show-all" type="checkbox"> Show all (ignore budget)</label>
         <p id="private-budget-hint">No budget set. Enter an amount, then tap Set budget.</p>
       </section>
+      <h3 class="private-heading">Wishes</h3>
+      <form id="private-filters" class="panel private-filters" aria-label="Filter wishes">
+        <label>Search <input name="search" type="search" placeholder="Search wishes"></label>
+        <label>Collection <select name="collection"><option value="">All collections</option></select></label>
+        <label>Heart rank <select name="rank">
+          <option value="">All ranks</option>
+          <option value="4">4 hearts</option><option value="3">3 hearts</option>
+          <option value="2">2 hearts</option><option value="1">1 heart</option>
+          <option value="0">Unranked</option>
+        </select></label>
+        <label>Sort by <select name="sort">
+          <option value="rank">Highest rank</option><option value="name">Name (A–Z)</option>
+        </select></label>
+        <label id="private-claim-filter" hidden>Gift status <select name="claimStatus">
+          <option value="">Any status</option><option value="available">Available to claim</option>
+          <option value="mine">My gifts</option>
+        </select></label>
+      </form>
+      <p id="private-wish-count" role="status"></p>
+      <div id="private-wishes" class="grid"></div>
       <section id="private-editor" class="panel private-editor" aria-labelledby="private-editor-title" hidden>
         <h3 id="private-editor-title">Add a wish</h3>
         <p>Saving updates this shared wishlist.</p>
@@ -121,26 +142,6 @@
           <p id="private-design-status" role="status"></p>
         </section>
       </section>
-      <h3 class="private-heading">Wishes</h3>
-      <form id="private-filters" class="panel private-filters" aria-label="Filter wishes">
-        <label>Search <input name="search" type="search" placeholder="Search wishes"></label>
-        <label>Collection <select name="collection"><option value="">All collections</option></select></label>
-        <label>Heart rank <select name="rank">
-          <option value="">All ranks</option>
-          <option value="4">4 hearts</option><option value="3">3 hearts</option>
-          <option value="2">2 hearts</option><option value="1">1 heart</option>
-          <option value="0">Unranked</option>
-        </select></label>
-        <label>Sort by <select name="sort">
-          <option value="rank">Highest rank</option><option value="name">Name (A–Z)</option>
-        </select></label>
-        <label id="private-claim-filter" hidden>Gift status <select name="claimStatus">
-          <option value="">Any status</option><option value="available">Available to claim</option>
-          <option value="mine">My gifts</option>
-        </select></label>
-      </form>
-      <p id="private-wish-count" role="status"></p>
-      <div id="private-wishes" class="grid"></div>
       </div>
       <section id="private-studio" class="panel private-studio" hidden aria-label="Brrr Basket Studio">
         <form id="private-basket-form">
@@ -199,6 +200,11 @@
             </figure>
           </div>
           <div id="private-ita-catalog" class="private-ita-catalog"></div>
+          <fieldset id="private-ita-quantities" class="private-ita-quantities" hidden>
+            <legend>Copies to wish for</legend>
+            <p>Choose how many copies buyers should look for. This can differ from how many you placed on the bag.</p>
+            <div id="private-ita-quantity-fields"></div>
+          </fieldset>
           <div class="private-basket-share">
             <label>Share to <select name="destination" required></select></label>
             <button type="submit" class="primary">Share bag</button>
@@ -238,6 +244,21 @@
       </section>
     </section>
   </main>
+  <dialog id="private-tour" class="private-tour" aria-labelledby="private-tour-title">
+    <div class="private-tour-top">
+      <img src="assets/bytebow.png" alt="Bytebow waving" width="480" height="480">
+      <div>
+        <p id="private-tour-step"></p>
+        <h2 id="private-tour-title" tabindex="-1"></h2>
+      </div>
+    </div>
+    <p id="private-tour-copy"></p>
+    <div class="actions">
+      <button type="button" id="private-tour-close">Skip tour</button>
+      <button type="button" id="private-tour-back" hidden>Back</button>
+      <button type="button" id="private-tour-next" class="primary">Next</button>
+    </div>
+  </dialog>
   <div id="private-cheer" class="cheer" aria-hidden="true"></div>
   <p id="private-cheer-status" class="visually-hidden" role="status"></p>
   <template id="private-cheer-template">

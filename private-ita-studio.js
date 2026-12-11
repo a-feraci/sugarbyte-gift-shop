@@ -59,10 +59,13 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
   const palette = section.querySelector('#private-ita-catalog');
   const removeButton = section.querySelector('#private-ita-remove');
   const selectedLabel = section.querySelector('#private-ita-selected');
+  const quantities = section.querySelector('#private-ita-quantities');
+  const quantityFields = section.querySelector('#private-ita-quantity-fields');
   const boards = [...section.querySelectorAll('[data-ita-side]')];
   const draft = {
     name: typeof saved?.name === 'string' ? saved.name : '',
     key: typeof saved?.key === 'string' ? saved.key : crypto.randomUUID(),
+    quantities: saved?.quantities && typeof saved.quantities === 'object' ? saved.quantities : {},
     pieces: Array.isArray(saved?.pieces) ? saved.pieces.filter(p => Object.hasOwn(itaCharms, p?.charm)
       && ['front', 'back'].includes(p.side) && Number.isFinite(p.x) && Number.isFinite(p.y))
       .map(piece => ({ ...piece, id: piece.id ?? crypto.randomUUID() })) : []
@@ -214,6 +217,27 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
         board.append(button);
       }
     }
+    const counts = new Map();
+    for (const { charm } of draft.pieces) counts.set(charm, (counts.get(charm) ?? 0) + 1);
+    quantities.hidden = counts.size === 0;
+    quantityFields.replaceChildren(...[...counts].map(([charm, count]) => {
+      const label = create('label', itaCharms[charm][0]);
+      const input = create('input');
+      input.type = 'number';
+      input.inputMode = 'numeric';
+      input.min = '1';
+      input.max = '36';
+      input.step = '1';
+      input.required = true;
+      input.value = draft.quantities[charm] ?? count;
+      input.oninput = () => {
+        if (!input.validity.valid) return;
+        draft.quantities[charm] = input.valueAsNumber;
+        change();
+      };
+      label.append(input);
+      return label;
+    }));
     selectChoice(selected);
   }
   removeButton.onclick = () => {
@@ -242,7 +266,9 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
     shareButton.disabled = true;
     status.textContent = 'Sharing your bag…';
     try {
-      if (await share(target.list_id, draft) === false || !alive) return;
+      const copyCounts = Object.fromEntries([...new Set(draft.pieces.map(piece => piece.charm))]
+        .filter(charm => Object.hasOwn(draft.quantities, charm)).map(charm => [charm, draft.quantities[charm]]));
+      if (await share(target.list_id, { ...draft, copyCounts }) === false || !alive) return;
       status.textContent = `Ita bag shared to ${target.sugarbyte_lists.title}.`;
       viewLink.hidden = false;
       onShared(target.list_id);
@@ -259,6 +285,7 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
     removeButton.onclick = null;
     dragged?.remove();
     palette.replaceChildren();
+    quantityFields.replaceChildren();
     boards.forEach(board => board.replaceChildren());
     status.textContent = '';
     viewLink.hidden = true;

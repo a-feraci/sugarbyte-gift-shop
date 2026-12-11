@@ -246,6 +246,28 @@
 .private-ita-drag { position: fixed; z-index: 7; width: 2.5rem; pointer-events: none; transform: translate(-50%,-50%); }
 .private-ita-selection { display: flex; align-items: center; justify-content: space-between; gap: .45rem; min-height: 2rem; }
 .private-share-help { font-size: .9rem; }
+.private-quick-rank { display: flex; flex-wrap: wrap; gap: .35rem; }
+.private-quick-rank .rank-button { min-width: 2.55rem; min-height: 2.55rem; }
+.private-quick-rank .pixel-heart:not(.rank-filled) { background: var(--lilac); }
+.private-ita-quantities {
+  min-width: 0; margin: 0; padding: .65rem; border: 2px solid var(--lilac); border-radius: .8rem;
+}
+.private-ita-quantities legend { font-weight: 800; }
+#private-ita-quantity-fields {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .55rem; margin-top: .6rem;
+}
+#private-ita-quantity-fields input { max-width: 6rem; }
+.private-tour {
+  max-width: min(28rem, calc(100% - 1.6rem)); max-height: min(32rem, calc(100% - 1.6rem));
+  padding: .9rem 1rem 1.1rem; color: var(--ink); background: var(--cream);
+  border: 2px solid var(--ink); border-radius: 1rem; box-shadow: 3px 4px var(--berry);
+}
+.private-tour::backdrop { background: #382b4570; }
+.private-tour-top { display: flex; gap: .6rem; align-items: center; margin-bottom: .5rem; }
+.private-tour img { width: clamp(3.75rem, 18vw, 6rem); height: auto; }
+.private-tour h2 { font-size: clamp(1.25rem, 5vw, 1.8rem); margin: 0; outline: none; }
+#private-tour-step { font-weight: 750; }
+.private-tour > .actions { justify-content: flex-end; margin-top: .85rem; gap: .45rem; }
 @media (max-width: 34rem) {
   #private-menu summary { font-size: .8rem; }
   #private-cart summary { font-size: .8rem; }

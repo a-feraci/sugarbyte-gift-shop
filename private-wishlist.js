@@ -3,7 +3,8 @@ import {
   heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
 } from './private-transfer.js?v=editor-save';
 import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=3';
-import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=2';
+import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=3';
+import { setupPrivateTour } from './private-tour.js?v=1';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -77,6 +78,7 @@ function savePreference(key, value) {
   }
 }
 
+const startTour = setupPrivateTour({ read: readPreference, save: savePreference });
 const lastListKey = identity => `sugarbyte-private-list:${identity}`;
 const budgetKey = () => `sugarbyte-private-budget:${userId}:${membership.list_id}`;
 const shippingKey = () => `sugarbyte-private-shipping:${userId}:${membership.list_id}`;
@@ -138,6 +140,24 @@ function priceInCents(value) {
   if (value == null || value === '') return null;
   const amount = Number(value);
   return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : null;
+}
+
+function copyQuantity(value) {
+  const count = Number(value);
+  return Number.isInteger(count) && count >= 1 && count <= 36 ? count : 1;
+}
+
+function linePrice(wish) {
+  const unit = priceInCents(wish.price);
+  return unit === null ? null : unit * copyQuantity(wish.quantity);
+}
+
+function priceLabel(wish) {
+  const total = linePrice(wish);
+  if (total === null) return 'Price unknown';
+  const copies = copyQuantity(wish.quantity);
+  return copies === 1 ? money.format(total / 100)
+    : `${copies} × ${money.format(priceInCents(wish.price) / 100)} = ${money.format(total / 100)}`;
 }
 
 function updateBudget() {
@@ -269,29 +289,32 @@ function updateDesignButton() {
   else if (designStatus.textContent === 'Save a draft in the Design Lab first.') designStatus.textContent = '';
 }
 
-function paintRank() {
-  rankControl.dataset.rank = selectedRank;
-  for (const button of rankControl.children) {
+function paintRank(control = rankControl, rank = selectedRank) {
+  control.dataset.rank = rank;
+  for (const button of control.children) {
     const value = Number(button.dataset.rank);
-    button.setAttribute('aria-pressed', String(value === selectedRank));
-    button.firstElementChild.classList.toggle('rank-filled', value <= selectedRank);
+    button.setAttribute('aria-pressed', String(value === rank));
+    button.firstElementChild.classList.toggle('rank-filled', value <= rank);
   }
 }
 
-for (let rank = 1; rank <= 4; rank++) {
-  const button = element('button', '', 'rank-button');
-  button.type = 'button';
-  button.dataset.rank = rank;
-  button.setAttribute('aria-label', rank === 1 ? '1 heart' : `${rank} hearts`);
-  const heart = element('span', '', 'pixel-heart');
-  heart.setAttribute('aria-hidden', 'true');
-  button.append(heart);
-  button.addEventListener('click', () => {
-    selectedRank = selectedRank === rank ? 0 : rank;
-    paintRank();
-  });
-  rankControl.append(button);
+function addRankButtons(control, onPick) {
+  for (let rank = 1; rank <= 4; rank++) {
+    const button = element('button', '', 'rank-button');
+    button.type = 'button';
+    button.dataset.rank = rank;
+    button.setAttribute('aria-label', rank === 1 ? '1 heart' : `${rank} hearts`);
+    const heart = element('span', '', 'pixel-heart');
+    heart.setAttribute('aria-hidden', 'true');
+    button.append(heart);
+    button.addEventListener('click', () => onPick(rank, button));
+    control.append(button);
+  }
 }
+addRankButtons(rankControl, rank => {
+  selectedRank = selectedRank === rank ? 0 : rank;
+  paintRank();
+});
 paintRank();
 
 function editWish(wish) {
@@ -377,18 +400,26 @@ function wishCard(wish, claim, current, version) {
   content.append(element('h3', `${wish.photo_path && wish.emoji ? wish.emoji + ' ' : ''}${wish.name}`));
   const rank = heartRank(wish.heart_rank);
   const rankRow = element('div', '', 'rank-row private-hearts');
-  rankRow.dataset.rank = rank;
-  rankRow.setAttribute('role', 'img');
-  rankRow.setAttribute('aria-label', rank ? `Rank: ${rank} out of 4 hearts` : 'Unranked');
-  for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
+  if (current.role === 'editor') {
+    rankRow.classList.add('private-quick-rank');
+    rankRow.setAttribute('role', 'group');
+    rankRow.setAttribute('aria-label', `Heart rank for ${wish.name}`);
+    addRankButtons(rankRow, (picked, button) => saveQuickRank(wish, current, rankRow, picked, button));
+    paintRank(rankRow, rank);
+  } else {
+    rankRow.dataset.rank = rank;
+    rankRow.setAttribute('role', 'img');
+    rankRow.setAttribute('aria-label', rank ? `Rank: ${rank} out of 4 hearts` : 'Unranked');
+    for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
+  }
   content.append(rankRow, element('p', wish.collection));
   const fromStudio = studioCollections.has(wish.collection);
   if (wish.price != null && (current.role !== 'editor' || !fromStudio)) {
     const prefix = fromStudio ? 'Estimate ' : '';
-    content.append(element('p', prefix + money.format(wish.price), 'price'));
+    content.append(element('p', prefix + priceLabel(wish), 'price'));
   }
   else if (current.role !== 'editor') content.append(element('p', 'Price unknown'));
-  const url = shopURL(wish.product_url);
+  const url = fromStudio && current.role === 'editor' ? null : shopURL(wish.product_url);
   if (url) {
     const link = element('a', 'Shop link ↗');
     link.href = url;
@@ -410,6 +441,41 @@ function wishCard(wish, claim, current, version) {
     appendClaimActions(content, wish, claim, current);
   }
   return card;
+}
+
+async function saveQuickRank(wish, current, control, picked, button) {
+  if (control.getAttribute('aria-busy') === 'true'
+    || (editingWish?.id === wish.id && wishForm.querySelector('[type="submit"]').disabled)) return;
+  const previous = heartRank(wish.heart_rank);
+  const rank = picked === previous ? 0 : picked;
+  const version = loadVersion;
+  control.setAttribute('aria-busy', 'true');
+  try {
+    const changed = ok(await client.from('sugarbyte_wishes').update({ heart_rank: rank })
+      .eq('list_id', current.list_id).eq('id', wish.id).select('id'));
+    if (!changed.length) throw new Error('Wish not accessible');
+    if (membership !== current) return;
+    wish.heart_rank = rank;
+    if (editingWish?.id === wish.id && selectedRank === previous) {
+      selectedRank = rank;
+      paintRank();
+    }
+    if (version !== loadVersion) {
+      await loadRoom('Heart rank saved.');
+      return;
+    }
+    const row = wishRows.find(entry => entry.wish.id === wish.id);
+    if (row) row.rank = rank;
+    paintRank(control, rank);
+    renderWishFilters();
+    if (!control.closest('article').hidden) button.focus({ preventScroll: true });
+    status.textContent = rank ? `${wish.name} saved with ${rank} ${rank === 1 ? 'heart' : 'hearts'}.`
+      : `Heart rank cleared for ${wish.name}.`;
+  } catch {
+    if (membership === current) status.textContent = 'Could not save the heart rank. Tap it again to retry.';
+  } finally {
+    control.removeAttribute('aria-busy');
+  }
 }
 
 function appendClaimActions(content, wish, claim, current) {
@@ -491,10 +557,15 @@ function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes)
     row.append(element('strong', `${item.emoji ? item.emoji + ' ' : ''}${name}${rank ? ` · ${'♥'.repeat(rank)}` : ''}`));
     const placed = repeats.get(item.source_key);
     if (placed > 1) row.append(element('p', `Placed ${placed} times in this design`));
+    const copies = draft.bag?.quantities?.[item.charm];
+    if (copies != null) row.append(element('p', `Requested copies in this design: ${copyQuantity(copies)}`));
     const linked = linkedWishes.get(item.source_key);
     if (linked) {
       const { wish, claim } = linked;
-      row.append(element('p', wish.price == null ? 'Price unknown' : `Estimate ${money.format(wish.price)}`));
+      if (copies != null && copyQuantity(copies) !== copyQuantity(wish.quantity)) {
+        row.append(element('p', `Current wishlist request: ${copyQuantity(wish.quantity)} copies`));
+      }
+      row.append(element('p', wish.price == null ? 'Price unknown' : `Estimate ${priceLabel(wish)}`));
       const url = shopURL(wish.product_url);
       if (url) {
         const link = element('a', 'View product ↗');
@@ -526,12 +597,12 @@ function ownGifts() {
 function updateCart(wishes, claims) {
   const mine = new Map(claims.filter(claim => claim.buyer_id === userId).map(claim => [claim.wish_id, claim]));
   const gifts = wishes.filter(wish => mine.has(wish.id));
-  const subtotal = gifts.reduce((sum, wish) => sum + (priceInCents(wish.price) ?? 0), 0);
+  const subtotal = gifts.reduce((sum, wish) => sum + (linePrice(wish) ?? 0), 0);
   const formatted = money.format(subtotal / 100);
   get('private-cart-total').textContent = formatted;
   cart.querySelector('summary').setAttribute('aria-label', `Shopping bag, ${formatted} in claimed gifts`);
   const items = gifts.map(wish => {
-    const price = wish.price == null ? 'Price unknown' : money.format(wish.price);
+    const price = priceLabel(wish);
     const state = mine.get(wish.id).status === 'purchased' ? ' · Purchased' : '';
     return element('li', `${wish.name} · ${price}${state}`);
   });
@@ -567,9 +638,9 @@ function renderChecklist(current) {
       continue;
     }
     const list = element('ul', '', 'private-checklist-items');
-    for (const { wish, claim, price } of rows) {
+    for (const { wish, claim } of rows) {
       const item = element('li');
-      item.append(element('strong', wish.name), element('p', price === null ? 'Price unknown' : money.format(price / 100)));
+      item.append(element('strong', wish.name), element('p', priceLabel(wish)));
       const actions = element('div', '', 'actions');
       const url = shopURL(wish.product_url);
       if (url) {
@@ -629,7 +700,8 @@ async function loadRoom(message = '') {
           prepareChime();
           if (isIta) {
             ok(await client.rpc('sugarbyte_share_ita_bag', {
-              target_list: target, design_key: draft.key, bag_name: draft.name, placements: draft.pieces
+              target_list: target, design_key: draft.key, bag_name: draft.name,
+              placements: draft.pieces, copy_counts: draft.copyCounts
             }));
           } else {
             ok(await client.rpc('sugarbyte_share_basket', {
@@ -651,7 +723,7 @@ async function loadRoom(message = '') {
         client.from('sugarbyte_designs').select('submitted_at,draft').eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
         client.from('sugarbyte_design_ideas').select('title,theme,items')
           .eq('list_id', current.list_id).eq('kind', gallery).order('submitted_at', { ascending: false }),
-        canClaim ? client.from('sugarbyte_wishes').select('id,source_key,name,price,product_url,archived').eq('list_id', current.list_id) : { data: [] },
+        canClaim ? client.from('sugarbyte_wishes').select('id,source_key,name,price,quantity,product_url,archived').eq('list_id', current.list_id) : { data: [] },
         canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
       ])).map(ok);
       if (version !== loadVersion) return;
@@ -675,7 +747,7 @@ async function loadRoom(message = '') {
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
     wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
       const claim = claimMap.get(wish.id);
-      return { wish, claim, price: priceInCents(wish.price), rank: heartRank(wish.heart_rank),
+      return { wish, claim, price: linePrice(wish), rank: heartRank(wish.heart_rank),
         card: view === 'wishes' ? wishCard(wish, claim, current, version) : null };
     });
     if (view === 'shopping') {
@@ -706,6 +778,7 @@ async function loadRoom(message = '') {
 }
 
 async function setSession(session, preferredList) {
+  const previousIdentity = userId;
   const keepEditorDraft = Boolean(preferredList && userId === session?.user.id && membership?.role === 'editor');
   const previousRole = userId === session?.user.id ? membership?.role : undefined;
   userId = session?.user.id;
@@ -721,6 +794,7 @@ async function setSession(session, preferredList) {
   get('private-checklist-link').hidden = true;
   get('private-studio-link').hidden = true;
   get('private-ita-link').hidden = true;
+  if (!identity || previousIdentity !== identity) startTour(null);
   cart.hidden = true;
   cart.open = false;
   get('private-list-title').textContent = 'Private wishlist';
@@ -752,6 +826,7 @@ async function setSession(session, preferredList) {
       share.reset();
       designStatus.textContent = '';
       loadRoom();
+      startTour(identity, membership.role);
     };
     const selectedList = preferredList || readPreference(lastListKey(identity));
     membership = lists.find(entry => entry.list_id === selectedList) || lists[0];
@@ -762,6 +837,7 @@ async function setSession(session, preferredList) {
     if (keepEditorDraft && (membership.list_id !== preferredList || membership.role !== 'editor')) editWish();
     get('private-room').hidden = false;
     await loadRoom();
+    if (identity === userId && membership) startTour(identity, membership.role);
   } catch {
     if (userId === identity) status.textContent = 'Could not verify your invitation. Check the connection and sign in again.';
   }
