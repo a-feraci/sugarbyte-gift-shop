@@ -10,6 +10,8 @@ The Design Lab stores the editable bag layouts and Brrr Basket draft in `sugarby
 
 On the [invite-only wishlist](https://a-feraci.github.io/sugarbyte-gift-shop/private.html), editors can add or edit wishes, photos, and heart ranks. Save wish writes to the selected shared list. Buyers see the latest wishes when they open or refresh it, and gift claims are visible only to buyers and owners. Use Share design to send a snapshot of a Design Lab draft saved in the same browser. See the [invite-only wishlist plan](shared-wishlist-plan.md) for how sharing and gift reservations work.
 
+The private page remembers the last list for each signed-in account on the device. Buyers and owners can set a budget per list. The remaining balance includes their own claims and purchases. Show all bypasses the budget filter, and My gifts shows the claims they can manage.
+
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 
 The Candy Glitch homepage features Bytebow and the Sugarbyte storefront, two original generated illustrations. The interface uses CSS pixel hearts and patterns. The earlier SVG arcade charm is still available in `assets/`. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.

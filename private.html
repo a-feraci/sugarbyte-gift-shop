@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=editor-save">
+  <link rel="stylesheet" href="private-wishlist.css?v=buyer-budget">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=editor-save" type="module"></script>
+  <script src="private-wishlist.js?v=buyer-budget" type="module"></script>
 </head>
 <body>
   <header class="masthead">
@@ -28,10 +28,27 @@
     </form>
     <section id="private-room" hidden aria-labelledby="private-list-title">
       <div class="panel private-room-header">
-        <h2 id="private-list-title"></h2>
-        <label id="private-list-picker" hidden>Wishlist <select id="private-list"></select></label>
-        <button type="button" id="private-refresh">Refresh wishlist</button>
+        <div>
+          <p class="private-list-caption">Viewing wishlist</p>
+          <h2 id="private-list-title"></h2>
+        </div>
+        <div class="private-room-controls">
+          <label id="private-list-picker" hidden>Switch wishlist <select id="private-list"></select></label>
+          <button type="button" id="private-refresh">Refresh wishlist</button>
+        </div>
       </div>
+      <section id="private-budget" class="panel private-budget" aria-labelledby="private-budget-title" hidden>
+        <div>
+          <h3 id="private-budget-title"><span class="pixel-heart" aria-hidden="true"></span> Gift budget</h3>
+          <p id="private-budget-balance" role="status"></p>
+        </div>
+        <form id="private-budget-form">
+          <label>Budget ($) <input name="budget" type="number" inputmode="decimal" min="0" max="99999999.99" step=".01" placeholder="200"></label>
+          <button type="submit" class="primary">Set budget</button>
+        </form>
+        <label class="private-check"><input id="private-show-all" type="checkbox"> Show all (ignore budget)</label>
+        <p id="private-budget-hint">Set a budget to see gifts you can still afford.</p>
+      </section>
       <section id="private-editor" class="panel private-editor" aria-labelledby="private-editor-title" hidden>
         <h3 id="private-editor-title">Add a wish</h3>
         <p>Saving updates this shared wishlist.</p>
@@ -81,6 +98,24 @@
         </section>
       </section>
       <h3 class="private-heading">Wishes</h3>
+      <form id="private-filters" class="panel private-filters" aria-label="Filter wishes">
+        <label>Search <input name="search" type="search" placeholder="Search wishes"></label>
+        <label>Collection <select name="collection"><option value="">All collections</option></select></label>
+        <label>Heart rank <select name="rank">
+          <option value="">All ranks</option>
+          <option value="4">4 hearts</option><option value="3">3 hearts</option>
+          <option value="2">2 hearts</option><option value="1">1 heart</option>
+          <option value="0">Unranked</option>
+        </select></label>
+        <label>Sort by <select name="sort">
+          <option value="rank">Highest rank</option><option value="name">Name (A–Z)</option>
+        </select></label>
+        <label id="private-claim-filter" hidden>Gift status <select name="claimStatus">
+          <option value="">Any status</option><option value="available">Available to claim</option>
+          <option value="mine">My gifts</option>
+        </select></label>
+      </form>
+      <p id="private-wish-count" role="status"></p>
       <div id="private-wishes" class="grid"></div>
       <h3 class="private-heading">Shared designs</h3>
       <div id="private-designs" class="grid"></div>

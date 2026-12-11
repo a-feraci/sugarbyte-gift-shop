@@ -12,6 +12,10 @@ const rankControl = get('private-edit-rank');
 const saveStatus = get('private-save-status');
 const designButton = get('private-share-design');
 const designStatus = get('private-design-status');
+const filters = get('private-filters');
+const budgetForm = get('private-budget-form');
+const showAll = get('private-show-all');
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const photoBucket = 'sugarbyte-wish-photos';
 const objectURLs = new Set();
 const art = {
@@ -29,6 +33,86 @@ let pendingDesign;
 let editingWish;
 let newWishKey;
 let selectedRank = 0;
+let wishRows = [];
+let budgetCents = null;
+let remainingCents = null;
+
+function readPreference(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The wishlist still works when browser storage is unavailable.
+  }
+}
+
+const lastListKey = identity => `sugarbyte-private-list:${identity}`;
+const budgetKey = () => `sugarbyte-private-budget:${userId}:${membership.list_id}`;
+
+function priceInCents(value) {
+  if (value == null || value === '') return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : null;
+}
+
+function updateBudget() {
+  const myGifts = wishRows.filter(row => row.claim?.buyer_id === userId);
+  const committed = myGifts.reduce((sum, row) => sum + (row.price ?? 0), 0);
+  remainingCents = budgetCents === null ? null : budgetCents - committed;
+  get('private-budget-balance').textContent = remainingCents === null
+    ? '' : `${money.format(remainingCents / 100)} left to spend`;
+  const unknown = myGifts.filter(row => row.price === null).length;
+  showAll.disabled = budgetCents === null;
+  get('private-budget-hint').textContent = budgetCents === null
+    ? 'Set a budget to see gifts you can still afford.'
+    : `${money.format(committed / 100)} in your claims and purchases.${unknown ? ` ${unknown} without a price.` : ''} Choose My gifts to manage your claims.`;
+}
+
+function renderWishFilters() {
+  const { search, collection, rank, sort, claimStatus } = filters.elements;
+  const query = search.value.trim().toLowerCase();
+  const withinBudget = remainingCents !== null && !showAll.checked && claimStatus.value !== 'mine';
+  const ordered = [...wishRows].sort((a, b) => sort.value === 'name'
+    ? a.wish.name.localeCompare(b.wish.name) : b.rank - a.rank);
+  let visible = 0;
+  for (const row of ordered) {
+    const { card, wish, claim, price } = row;
+    card.hidden = (query && !`${wish.name} ${wish.collection}`.toLowerCase().includes(query))
+      || (collection.value !== '' && wish.collection !== collection.value)
+      || (rank.value !== '' && row.rank !== Number(rank.value))
+      || (claimStatus.value === 'available' && Boolean(claim))
+      || (claimStatus.value === 'mine' && claim?.buyer_id !== userId)
+      || (withinBudget && (Boolean(claim) || price === null || price > remainingCents));
+    if (!card.hidden) visible++;
+  }
+  const count = get('private-wish-count');
+  count.textContent = visible ? `${visible} of ${wishRows.length} wishes`
+    : wishRows.length ? 'No wishes match these filters.' : 'No wishes shared yet.';
+  const cards = get('private-wishes');
+  if (ordered.some((row, index) => cards.children[index] !== row.card)) {
+    cards.append(...ordered.map(row => row.card));
+  }
+}
+
+function configureList() {
+  const canClaim = membership.role !== 'editor';
+  filters.reset();
+  filters.elements.collection.replaceChildren(new Option('All collections', ''));
+  get('private-budget').hidden = !canClaim;
+  get('private-claim-filter').hidden = !canClaim;
+  budgetForm.reset();
+  budgetCents = canClaim ? priceInCents(readPreference(budgetKey())) : null;
+  budgetForm.elements.budget.value = budgetCents === null ? '' : (budgetCents / 100).toFixed(2);
+  showAll.checked = false;
+  remainingCents = null;
+}
 
 function element(tag, text = '', className = '') {
   const node = document.createElement(tag);
@@ -44,6 +128,9 @@ function ok(result) {
 
 function clearPrivateContent() {
   ++loadVersion;
+  wishRows = [];
+  get('private-wish-count').textContent = '';
+  get('private-budget-balance').textContent = '';
   for (const id of ['private-wishes', 'private-designs', 'private-picks']) get(id).replaceChildren();
   for (const url of objectURLs) URL.revokeObjectURL(url);
   objectURLs.clear();
@@ -199,7 +286,8 @@ function wishCard(wish, claim, current, version) {
   rankRow.setAttribute('aria-label', rank ? `Rank: ${rank} out of 4 hearts` : 'Unranked');
   for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
   content.append(rankRow, element('p', wish.collection));
-  if (wish.price !== null) content.append(element('p', new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(wish.price), 'price'));
+  if (wish.price != null) content.append(element('p', money.format(wish.price), 'price'));
+  else if (current.role !== 'editor') content.append(element('p', 'Price unknown'));
   const url = shopURL(wish.product_url);
   if (url) {
     const link = element('a', 'Shop link ↗');
@@ -295,9 +383,19 @@ async function loadRoom(message = '') {
     const [wishes, designs, claims] = (await Promise.all(requests)).map(ok);
     if (version !== loadVersion) return;
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
-    const cards = wishes.filter(wish => !wish.archived || claimMap.has(wish.id))
-      .map(wish => wishCard(wish, claimMap.get(wish.id), current, version));
-    get('private-wishes').replaceChildren(...(cards.length ? cards : [element('p', 'No wishes shared yet.')]));
+    wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
+      const claim = claimMap.get(wish.id);
+      return { wish, claim, price: priceInCents(wish.price), rank: heartRank(wish.heart_rank),
+        card: wishCard(wish, claim, current, version) };
+    });
+    const collection = filters.elements.collection;
+    const chosenCollection = collection.value;
+    const collections = [...new Set(wishRows.map(({ wish }) => wish.collection))]
+      .sort((a, b) => a.localeCompare(b));
+    collection.replaceChildren(new Option('All collections', ''), ...collections.map(title => new Option(title, title)));
+    if (collections.includes(chosenCollection)) collection.value = chosenCollection;
+    if (current.role !== 'editor') updateBudget();
+    renderWishFilters();
     get('private-designs').replaceChildren(...(designs.length ? designs.map(designCard) : [element('p', 'No designs shared yet.')]));
     if (current.role === 'editor') {
       updateDesignButton();
@@ -315,6 +413,7 @@ async function loadRoom(message = '') {
 
 async function setSession(session, preferredList) {
   const keepEditorDraft = Boolean(preferredList && userId === session?.user.id && membership?.role === 'editor');
+  const previousRole = userId === session?.user.id ? membership?.role : undefined;
   userId = session?.user.id;
   const identity = userId;
   membership = undefined;
@@ -329,7 +428,8 @@ async function setSession(session, preferredList) {
     const memberships = ok(await client.from('sugarbyte_memberships')
       .select('list_id,role,sugarbyte_lists(title)').eq('user_id', identity));
     if (userId !== identity) return;
-    const lists = memberships.filter(entry => entry.sugarbyte_lists);
+    const lists = memberships.filter(entry => entry.sugarbyte_lists)
+      .sort((a, b) => a.sugarbyte_lists.title.localeCompare(b.sugarbyte_lists.title));
     if (!lists.length) {
       status.textContent = 'This account has no invitation to a wishlist.';
       return;
@@ -339,13 +439,18 @@ async function setSession(session, preferredList) {
     get('private-list-picker').hidden = lists.length < 2;
     picker.onchange = () => {
       membership = lists.find(entry => entry.list_id === picker.value);
+      savePreference(lastListKey(identity), membership.list_id);
+      configureList();
       editWish();
       share.reset();
       designStatus.textContent = '';
       loadRoom();
     };
-    membership = lists.find(entry => entry.list_id === preferredList) || lists[0];
+    const selectedList = preferredList || readPreference(lastListKey(identity));
+    membership = lists.find(entry => entry.list_id === selectedList) || lists[0];
     picker.value = membership.list_id;
+    savePreference(lastListKey(identity), membership.list_id);
+    if (membership.list_id !== preferredList || membership.role !== previousRole) configureList();
     if (keepEditorDraft && (membership.list_id !== preferredList || membership.role !== 'editor')) editWish();
     get('private-room').hidden = false;
     await loadRoom();
@@ -521,6 +626,19 @@ get('private-signout').addEventListener('click', async () => {
   } catch {
     status.textContent = 'Sign-out could not be confirmed. Close this tab before handing over the device.';
   }
+});
+filters.addEventListener('submit', event => event.preventDefault());
+filters.addEventListener('input', renderWishFilters);
+showAll.addEventListener('change', renderWishFilters);
+budgetForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!membership || membership.role === 'editor') return;
+  const value = budgetForm.elements.budget.value;
+  budgetCents = priceInCents(value);
+  savePreference(budgetKey(), value);
+  showAll.checked = false;
+  updateBudget();
+  renderWishFilters();
 });
 get('private-refresh').addEventListener('click', () => {
   if (userId) setSession({ user: { id: userId } }, membership?.list_id);
