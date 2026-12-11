@@ -64,6 +64,8 @@ let cheerTimer;
 let audioContext;
 let editorLists = [];
 let unmountStudio;
+let buyerNotices = [];
+let noticeVersion = 0;
 const studioCollections = new Set(['Brrr Basket Studio', 'Ita Bag Studio']);
 
 function readPreference(key) {
@@ -215,6 +217,7 @@ function configureList() {
   get('private-idea-panel').open = false;
   cart.open = false;
   cart.hidden = true;
+  clearBuyerNotices();
   ideaForm.reset();
   get('private-idea-status').textContent = '';
   pendingIdea = undefined;
@@ -340,6 +343,7 @@ function editWish(wish) {
   get('private-editor-title').textContent = wish ? 'Edit wish' : 'Add a wish';
   get('private-remove-photo').hidden = !wish?.photo_path;
   get('private-cancel-edit').hidden = !wish;
+  get('private-remove-wish').hidden = !wish;
 }
 
 async function attachPhoto(frame, path, version) {
@@ -399,6 +403,16 @@ function wishCard(wish, claim, current, version) {
   if (wish.photo_path) {
     picture.textContent = 'Loading photo…';
     queueMicrotask(() => attachPhoto(picture, wish.photo_path, version));
+  } else if (wish.product_image_url) {
+    const image = element('img');
+    image.src = wish.product_image_url;
+    image.alt = wish.product_choice || wish.name;
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => {
+      picture.replaceChildren(element('span', wish.emoji || '♡', 'pic-placeholder'));
+    }, { once: true });
+    picture.replaceChildren(image);
   }
   card.append(picture, content);
   content.append(element('h3', `${wish.photo_path && wish.emoji ? wish.emoji + ' ' : ''}${wish.name}`));
@@ -417,9 +431,10 @@ function wishCard(wish, claim, current, version) {
     for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
   }
   content.append(rankRow, element('p', wish.collection));
+  if (wish.product_choice) content.append(element('p', `Suggested pick: ${wish.product_choice}`, 'private-product-choice'));
   const fromStudio = studioCollections.has(wish.collection);
   if (wish.price != null && (current.role !== 'editor' || !fromStudio)) {
-    const prefix = fromStudio ? 'Estimate ' : '';
+    const prefix = fromStudio ? 'Estimate ' : wish.product_choice ? 'Price when checked ' : '';
     content.append(element('p', prefix + priceLabel(wish), 'price'));
   }
   else if (current.role !== 'editor') content.append(element('p', 'Price unknown'));
@@ -614,7 +629,7 @@ function updateCart(wishes, claims) {
   const subtotal = gifts.reduce((sum, wish) => sum + (linePrice(wish) ?? 0), 0);
   const formatted = money.format(subtotal / 100);
   get('private-cart-total').textContent = formatted;
-  cart.querySelector('summary').setAttribute('aria-label', `Shopping bag, ${formatted} in claimed gifts`);
+  describeCart();
   const items = gifts.map(wish => {
     const price = priceLabel(wish);
     const state = mine.get(wish.id).status === 'purchased' ? ' · Purchased' : '';
@@ -622,7 +637,69 @@ function updateCart(wishes, claims) {
   });
   get('private-cart-items').replaceChildren(...(items.length ? items : [element('li', 'No gifts claimed yet.')]));
   cart.hidden = false;
+  loadBuyerNotices(membership);
 }
+
+function describeCart() {
+  const total = get('private-cart-total').textContent;
+  const status = buyerNotices.length ? `, ${buyerNotices.length} unread wishlist changes` : '';
+  cart.querySelector('summary').setAttribute('aria-label', `Shopping bag, ${total} in claimed gifts${status}`);
+}
+
+function clearBuyerNotices() {
+  noticeVersion++;
+  buyerNotices = [];
+  get('private-notices').hidden = true;
+  get('private-notice-badge').hidden = true;
+  get('private-notice-items').replaceChildren();
+  get('private-notice-status').textContent = '';
+}
+
+async function loadBuyerNotices(current) {
+  if (!current || current.role === 'editor' || cart.hidden) return;
+  const version = ++noticeVersion;
+  try {
+    const rows = ok(await client.from('sugarbyte_buyer_notices')
+      .select('id,wish_name,kind,previous_quantity,new_quantity')
+      .eq('list_id', current.list_id).is('read_at', null).order('created_at', { ascending: false }).limit(20));
+    if (membership !== current || version !== noticeVersion) return;
+    buyerNotices = rows;
+    const badge = get('private-notice-badge');
+    badge.hidden = !rows.length;
+    badge.textContent = rows.length === 20 ? '20+' : rows.length;
+    get('private-notices').hidden = !rows.length;
+    get('private-notice-status').textContent = '';
+    get('private-notice-items').replaceChildren(...rows.map(row => element('li', row.kind === 'removed'
+      ? `${row.wish_name} was removed from the wishlist. Your claim is still in Check out.`
+      : `${row.wish_name}: requested copies changed from ${row.previous_quantity} to ${row.new_quantity}.`)));
+    describeCart();
+  } catch {
+    if (membership === current && version === noticeVersion && cart.open) {
+      get('private-notices').hidden = false;
+      get('private-notice-status').textContent = 'Wishlist changes could not be checked. Open the bag again to retry.';
+    }
+  }
+}
+
+cart.addEventListener('toggle', () => { if (cart.open) loadBuyerNotices(membership); });
+setInterval(() => { if (!document.hidden) loadBuyerNotices(membership); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadBuyerNotices(membership); });
+get('private-notice-read').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const current = membership;
+  if (!current || current.role === 'editor' || !buyerNotices.length || button.disabled) return;
+  button.disabled = true;
+  try {
+    const ids = buyerNotices.map(row => row.id);
+    ok(await client.from('sugarbyte_buyer_notices').update({ read_at: new Date().toISOString() })
+      .eq('list_id', current.list_id).in('id', ids).is('read_at', null));
+    if (membership === current) await loadBuyerNotices(current);
+  } catch {
+    if (membership === current) get('private-notice-status').textContent = 'Could not mark these changes read. Try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function renderShoppingTotals() {
   const gifts = ownGifts();
@@ -655,6 +732,7 @@ function renderChecklist(current) {
     for (const { wish, claim } of rows) {
       const item = element('li');
       item.append(element('strong', wish.name), element('p', priceLabel(wish)));
+      if (wish.product_choice) item.append(element('p', wish.product_choice, 'private-product-choice'));
       const actions = element('div', '', 'actions');
       const url = shopURL(wish.product_url);
       if (url) {
@@ -837,6 +915,7 @@ async function setSession(session, preferredList) {
   if (!identity || previousIdentity !== identity) startTour(null);
   cart.hidden = true;
   cart.open = false;
+  clearBuyerNotices();
   get('private-list-title').textContent = 'Private wishlist';
   signin.hidden = Boolean(identity);
   status.textContent = identity ? 'Checking your invitation…' : 'Sign in with the email on your invitation.';
@@ -909,6 +988,28 @@ get('private-cancel-edit').addEventListener('click', () => {
   if (wishForm.querySelector('[type="submit"]').disabled) return;
   editWish();
   wishForm.elements.name.focus();
+});
+
+get('private-remove-wish').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const current = membership;
+  const wish = editingWish;
+  if (current?.role !== 'editor' || !wish || button.disabled || wishForm.querySelector('[type="submit"]').disabled) return;
+  if (!window.confirm(`Remove “${wish.name}” from this wishlist?`)) return;
+  const submit = wishForm.querySelector('[type="submit"]');
+  button.disabled = submit.disabled = true;
+  try {
+    const changed = ok(await client.from('sugarbyte_wishes').update({ archived: true })
+      .eq('list_id', current.list_id).eq('id', wish.id).select('id'));
+    if (!changed.length) throw new Error('Wish not accessible');
+    if (membership !== current) return;
+    editWish();
+    await loadRoom('Wish removed.');
+  } catch {
+    if (membership === current) saveStatus.textContent = 'Could not remove this wish. Try again.';
+  } finally {
+    button.disabled = submit.disabled = false;
+  }
 });
 
 wishForm.addEventListener('submit', async event => {

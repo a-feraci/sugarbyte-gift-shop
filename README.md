@@ -24,6 +24,8 @@ Editors can choose requested charm copies separately from placement counts and s
 
 Authors can reopen their shared studio designs on the original wishlist. Saving updates the existing design and preserves any gift claims. A removed studio item disappears from available wishes once no shared design uses it. Adults can still manage any existing claim for it.
 
+The buyer shopping bag shows unread changes to claimed wishes when the requested quantity changes or an item is removed. Buyers can dismiss the notices across devices. Retailer picks can include a product image and the price when checked. Uploaded wish photos take precedence.
+
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 
 The Candy Glitch homepage features Bytebow and the Sugarbyte storefront, two original generated illustrations. The interface uses CSS pixel hearts and patterns. The earlier SVG arcade charm is still available in `assets/`. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.

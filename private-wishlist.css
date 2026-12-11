@@ -40,6 +40,15 @@
 .private-cart-panel { inset-inline-end: -3.55rem; background: var(--lemon); }
 .private-cart-panel h2 { font-size: 1.15rem; margin: 0; }
 .private-cart-panel ul { margin: 0; padding-inline-start: 1.2rem; overflow-wrap: anywhere; }
+#private-notice-badge {
+  display: inline-block; min-width: 1.25rem; padding: .05rem .24rem; border: 1px solid var(--ink);
+  border-radius: 1rem; background: #85274c; color: white; text-align: center; font-size: .72rem;
+}
+#private-notices { padding: .55rem; border: 1px solid var(--ink); border-radius: .7rem; background: var(--pink); }
+#private-notice-items { margin-block: .35rem; }
+#private-notice-items li + li { margin-top: .35rem; }
+#private-notice-status:not(:empty) { margin-top: .35rem; }
+.private-product-choice { font-size: .85rem; }
 .private-cart-panel a { display: block; padding: .4rem .65rem; border: 2px solid var(--ink); border-radius: .65rem; background: var(--cream); font-weight: 800; text-align: center; }
 .private-shell { padding-block: .9rem 3rem; }
 .private-banner {

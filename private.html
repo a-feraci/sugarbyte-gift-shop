@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=shared-edits">
+  <link rel="stylesheet" href="private-wishlist.css?v=buyer-notices">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=shared-edits" type="module"></script>
+  <script src="private-wishlist.js?v=buyer-notices" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -18,8 +18,14 @@
       <a class="brand private-brand" href="private.html"><span class="pixel-heart" aria-hidden="true"></span><span id="private-list-title">Private wishlist</span></a>
       <div class="private-header-tools">
       <details id="private-cart" hidden>
-        <summary aria-label="Shopping bag"><span aria-hidden="true">🛍️</span> <span id="private-cart-total">$0.00</span></summary>
+        <summary aria-label="Shopping bag"><span aria-hidden="true">🛍️</span> <span id="private-cart-total">$0.00</span> <span id="private-notice-badge" aria-hidden="true" hidden></span></summary>
         <div class="private-menu-panel private-cart-panel">
+          <section id="private-notices" aria-labelledby="private-notice-title" hidden>
+            <h2 id="private-notice-title">Wishlist changes</h2>
+            <ul id="private-notice-items"></ul>
+            <button id="private-notice-read" type="button">Mark shown updates read</button>
+            <p id="private-notice-status" role="status"></p>
+          </section>
           <h2>Your claimed gifts</h2>
           <ul id="private-cart-items"></ul>
           <a href="private.html?view=shopping">Check out</a>
@@ -122,6 +128,7 @@
           <div class="actions">
             <button type="submit" class="primary">Save wish</button>
             <button id="private-cancel-edit" type="button" hidden>Cancel edit</button>
+            <button id="private-remove-wish" type="button" hidden>Remove wish</button>
           </div>
           <p id="private-save-status" role="status"></p>
         </form>
