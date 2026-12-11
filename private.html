@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=bytebow">
+  <link rel="stylesheet" href="private-wishlist.css?v=basket-studio">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=bytebow" type="module"></script>
+  <script src="private-wishlist.js?v=basket-studio" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -23,6 +23,7 @@
           <a href="private.html">Wishes</a>
           <a href="private.html?view=bag">Ita bag ideas</a>
           <a href="private.html?view=basket">Brrr basket ideas</a>
+          <a id="private-studio-link" href="private.html?view=studio" hidden>Brrr Basket Studio</a>
           <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
           <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
@@ -131,6 +132,7 @@
       <div id="private-wishes" class="grid"></div>
       </div>
       <section id="private-design-view" hidden>
+        <a id="private-open-studio" class="private-studio-link" href="private.html?view=studio" hidden>Build a Brrr basket ♡</a>
         <form id="private-idea-form" class="panel private-idea-form" hidden>
           <h2>Suggest a design</h2>
           <label>Idea name <input name="title" required maxlength="80"></label>
@@ -141,6 +143,36 @@
           <p id="private-idea-status" role="status"></p>
         </form>
         <div id="private-designs" class="grid"></div>
+      </section>
+      <section id="private-studio" class="panel private-studio" hidden aria-label="Brrr Basket Studio">
+        <form id="private-basket-form">
+          <div class="private-basket-fields">
+            <label>Basket name <input name="basketName" maxlength="70" required></label>
+            <label>Theme <select name="theme"></select></label>
+          </div>
+          <fieldset class="private-basket-palette">
+            <legend>Basket colors</legend>
+          </fieldset>
+          <div class="private-basket-workspace">
+            <div>
+              <h2>Matching items</h2>
+              <div id="private-basket-catalog"></div>
+            </div>
+            <div>
+              <h2>Your basket</h2>
+              <div id="private-basket-drop" class="private-basket-drop">
+                <ul id="private-basket-items"></ul>
+                <p id="private-basket-empty">Drop an item here or tap its Add button.</p>
+              </div>
+            </div>
+          </div>
+          <div class="private-basket-share">
+            <label>Share to <select name="destination" required></select></label>
+            <button type="submit" class="primary">Share basket</button>
+            <a id="private-basket-view" href="private.html?view=basket" hidden>View shared basket</a>
+          </div>
+          <p id="private-basket-status" role="status"></p>
+        </form>
       </section>
       <section id="private-shopping-view" hidden>
         <div class="panel private-shopping-panel">

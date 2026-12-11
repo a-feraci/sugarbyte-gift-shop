@@ -2,6 +2,7 @@ import {
   localWishKey, localDesignKey, uuidPattern, readLocalWishes, assignSourceKeys,
   heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
 } from './private-transfer.js?v=editor-save';
+import { basketThemes, basketColors, mountBasketStudio } from './private-basket-studio.js?v=1';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -21,7 +22,7 @@ const ideaForm = get('private-idea-form');
 const shipping = get('private-shipping');
 const shippingTax = get('private-shipping-tax');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const viewNames = new Map([['bag', 'Ita bag ideas'], ['basket', 'Brrr basket ideas'], ['shopping', 'Shopping checklist']]);
+const viewNames = new Map([['bag', 'Ita bag ideas'], ['basket', 'Brrr basket ideas'], ['shopping', 'Shopping checklist'], ['studio', 'Brrr Basket Studio']]);
 const requestedView = new URL(location.href).searchParams.get('view');
 const view = viewNames.has(requestedView) ? requestedView : 'wishes';
 const designView = view === 'bag' || view === 'basket';
@@ -52,6 +53,9 @@ let remainingCents = null;
 let pendingIdea;
 let cheerTimer;
 let audioContext;
+let editorLists = [];
+let unmountStudio;
+const studioCollection = 'Brrr Basket Studio';
 
 function readPreference(key) {
   try {
@@ -205,6 +209,8 @@ function ok(result) {
 
 function clearPrivateContent() {
   ++loadVersion;
+  unmountStudio?.();
+  unmountStudio = undefined;
   wishRows = [];
   get('private-wish-count').textContent = '';
   get('private-budget-balance').textContent = '';
@@ -367,7 +373,10 @@ function wishCard(wish, claim, current, version) {
   rankRow.setAttribute('aria-label', rank ? `Rank: ${rank} out of 4 hearts` : 'Unranked');
   for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
   content.append(rankRow, element('p', wish.collection));
-  if (wish.price != null) content.append(element('p', money.format(wish.price), 'price'));
+  if (wish.price != null && (current.role !== 'editor' || wish.collection !== studioCollection)) {
+    const prefix = wish.collection === studioCollection ? 'Estimate ' : '';
+    content.append(element('p', prefix + money.format(wish.price), 'price'));
+  }
   else if (current.role !== 'editor') content.append(element('p', 'Price unknown'));
   const url = shopURL(wish.product_url);
   if (url) {
@@ -377,7 +386,7 @@ function wishCard(wish, claim, current, version) {
     link.rel = 'noopener noreferrer';
     content.append(link);
   }
-  if (current.role === 'editor') {
+  if (current.role === 'editor' && wish.collection !== studioCollection) {
     const edit = element('button', 'Edit wish');
     edit.type = 'button';
     edit.setAttribute('aria-label', `Edit ${wish.name}`);
@@ -387,24 +396,28 @@ function wishCard(wish, claim, current, version) {
       wishForm.elements.name.focus();
     });
     content.append(edit);
-  } else {
-    const ownClaim = claim?.buyer_id === userId;
-    const actions = element('div', '', 'actions');
-    if (wish.archived) content.append(element('p', 'Archived wish'));
-    if (claim) {
-      const label = claim.status === 'purchased' ? 'Purchased' : 'Claimed';
-      content.append(element('p', ownClaim ? `${label} by you` : label));
-      if (ownClaim && claim.status === 'claimed') actions.append(claimButton('Mark purchased', 'purchase', wish, claim, current));
-      if (ownClaim || current.role === 'owner') actions.append(claimButton('Release claim', 'release', wish, claim, current));
-    } else if (!wish.archived) {
-      actions.append(claimButton('Claim gift', 'reserve', wish, claim, current));
-    }
-    content.append(actions);
+  } else if (current.role !== 'editor') {
+    appendClaimActions(content, wish, claim, current);
   }
   return card;
 }
 
-function designCard({ draft, submitted_at: submittedAt }) {
+function appendClaimActions(content, wish, claim, current) {
+  const ownClaim = claim?.buyer_id === userId;
+  const actions = element('div', '', 'actions');
+  if (wish.archived) content.append(element('p', 'Archived wish'));
+  if (claim) {
+    const label = claim.status === 'purchased' ? 'Purchased' : 'Claimed';
+    content.append(element('p', ownClaim ? `${label} by you` : label));
+    if (ownClaim && claim.status === 'claimed') actions.append(claimButton('Mark purchased', 'purchase', wish, claim, current));
+    if (ownClaim || current.role === 'owner') actions.append(claimButton('Release claim', 'release', wish, claim, current));
+  } else if (!wish.archived) {
+    actions.append(claimButton('Claim gift', 'reserve', wish, claim, current));
+  }
+  content.append(actions);
+}
+
+function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes) {
   const card = element('article', '', 'panel private-design');
   card.append(element('h4', new Date(submittedAt).toLocaleDateString()));
   for (const side of view === 'bag' ? ['front', 'back'] : []) {
@@ -436,11 +449,30 @@ function designCard({ draft, submitted_at: submittedAt }) {
   const basket = draft.basket;
   if (view === 'basket') {
     card.append(element('h4', basket.name || 'Brrr Basket'));
-    const items = element('ul');
+    if (Object.hasOwn(basketThemes, basket.theme)) card.append(element('p', basketThemes[basket.theme]));
+    if (Array.isArray(basket.colors)) {
+      const swatches = element('div', '', 'private-basket-swatches');
+      for (const key of basket.colors) {
+        if (!Object.hasOwn(basketColors, key)) continue;
+        const swatch = element('span', basketColors[key]);
+        swatch.dataset.color = key;
+        swatches.append(swatch);
+      }
+      card.append(swatches);
+    }
+    const items = element('ul', '', 'private-basket-claim-list');
     for (const item of basket.items ?? []) {
       if (typeof item?.name !== 'string') continue;
       const rank = heartRank(item.rank);
-      items.append(element('li', `${item.name}${rank ? ` · ${'♥'.repeat(rank)}` : ''}`));
+      const row = element('li');
+      row.append(element('strong', `${item.emoji ? item.emoji + ' ' : ''}${item.name}${rank ? ` · ${'♥'.repeat(rank)}` : ''}`));
+      const linked = linkedWishes.get(item.source_key);
+      if (linked) {
+        const { wish, claim } = linked;
+        row.append(element('p', wish.price == null ? 'Price unknown' : `Estimate ${money.format(wish.price)}`));
+        appendClaimActions(row, wish, claim, current);
+      }
+      items.append(row);
     }
     card.append(items);
   }
@@ -521,6 +553,8 @@ async function loadRoom(message = '') {
   get('private-wishlist-view').hidden = view !== 'wishes';
   get('private-design-view').hidden = !designView;
   get('private-shopping-view').hidden = view !== 'shopping' || !canClaim;
+  get('private-studio').hidden = true;
+  get('private-open-studio').hidden = view !== 'basket' || !editorLists.length;
   get('private-list-title').textContent = current.sugarbyte_lists.title;
   if (view === 'shopping' && !canClaim) {
     status.textContent = 'The shopping checklist is available to buyers on this wishlist.';
@@ -528,15 +562,51 @@ async function loadRoom(message = '') {
   }
   status.textContent = 'Loading…';
   try {
+    if (view === 'studio') {
+      if (!editorLists.length) {
+        status.textContent = 'The studio is available to wishlist editors.';
+        return;
+      }
+      const catalog = ok(await client.from('sugarbyte_basket_catalog').select('id,name,emoji,themes,colors').order('name'));
+      if (version !== loadVersion) return;
+      const draftKey = `sugarbyte-studio-draft:${userId}`;
+      let saved;
+      try { saved = JSON.parse(readPreference(draftKey)); } catch { /* Start a fresh draft. */ }
+      const section = get('private-studio');
+      unmountStudio = mountBasketStudio({
+        section, catalog, lists: editorLists, currentList: current.list_id, saved,
+        save: draft => savePreference(draftKey, JSON.stringify(draft)),
+        async share(target, draft) {
+          prepareChime();
+          ok(await client.rpc('sugarbyte_share_basket', {
+            target_list: target, design_key: draft.key, basket_name: draft.name,
+            theme_key: draft.theme, palette: draft.colors, item_keys: draft.items
+          }));
+          return version === loadVersion;
+        },
+        onShared(target) {
+          savePreference(lastListKey(userId), target);
+          cheer('Basket shared! ♡');
+        }
+      });
+      section.hidden = false;
+      status.textContent = message;
+      return;
+    }
     if (designView) {
-      const [designs, ideas] = (await Promise.all([
+      const showClaims = view === 'basket' && canClaim;
+      const [designs, ideas, wishes, claims] = (await Promise.all([
         client.from('sugarbyte_designs').select('submitted_at,draft').eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
         client.from('sugarbyte_design_ideas').select('title,theme,items')
-          .eq('list_id', current.list_id).eq('kind', view).order('submitted_at', { ascending: false })
+          .eq('list_id', current.list_id).eq('kind', view).order('submitted_at', { ascending: false }),
+        showClaims ? client.from('sugarbyte_wishes').select('id,source_key,price,archived').eq('list_id', current.list_id) : { data: [] },
+        showClaims ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
       ])).map(ok);
       if (version !== loadVersion) return;
+      const claimed = new Map(claims.map(claim => [claim.wish_id, claim]));
+      const linked = new Map(wishes.map(wish => [wish.source_key, { wish, claim: claimed.get(wish.id) }]));
       const cards = designs.filter(({ draft }) => view === 'bag' ? draft.pieces?.length
-        : draft.basket?.name || draft.basket?.items?.length).map(designCard);
+        : draft.basket?.name || draft.basket?.items?.length).map(design => designCard(design, current, linked));
       cards.push(...ideas.map(ideaCard));
       get('private-designs').replaceChildren(...(cards.length ? cards : [element('p', 'No ideas shared yet.')]));
       status.textContent = message;
@@ -587,6 +657,7 @@ async function setSession(session, preferredList) {
   userId = session?.user.id;
   const identity = userId;
   membership = undefined;
+  editorLists = [];
   clearPrivateContent();
   if (!keepEditorDraft) editWish();
   get('private-room').hidden = true;
@@ -594,6 +665,7 @@ async function setSession(session, preferredList) {
   get('private-refresh').hidden = !identity;
   get('private-list-picker').hidden = true;
   get('private-checklist-link').hidden = true;
+  get('private-studio-link').hidden = true;
   get('private-list-title').textContent = 'Private wishlist';
   signin.hidden = Boolean(identity);
   status.textContent = identity ? 'Checking your invitation…' : 'Sign in with the email on your invitation.';
@@ -609,6 +681,8 @@ async function setSession(session, preferredList) {
       return;
     }
     const picker = get('private-list');
+    editorLists = lists.filter(entry => entry.role === 'editor');
+    get('private-studio-link').hidden = !editorLists.length;
     picker.replaceChildren(...lists.map(entry => new Option(entry.sugarbyte_lists.title, entry.list_id)));
     get('private-list-picker').hidden = lists.length < 2;
     picker.onchange = () => {

@@ -1,0 +1,175 @@
+export const basketThemes = { cozy: 'Snow day cozy', cafe: 'Candy café', spa: 'Soft spa night', craft: 'Pastel craft party' };
+export const basketColors = { pink: 'Pink', lilac: 'Lilac', blue: 'Blue', lemon: 'Lemon', cream: 'Cream' };
+
+export function mountBasketStudio({ section, catalog, lists, currentList, saved, save, share, onShared }) {
+  const form = section.querySelector('form');
+  const { basketName, theme, destination } = form.elements;
+  const palette = form.querySelector('fieldset');
+  const choices = section.querySelector('#private-basket-catalog');
+  const items = section.querySelector('#private-basket-items');
+  const drop = section.querySelector('#private-basket-drop');
+  const empty = section.querySelector('#private-basket-empty');
+  const status = section.querySelector('#private-basket-status');
+  const viewLink = section.querySelector('#private-basket-view');
+  const shareButton = form.querySelector('[type="submit"]');
+  const stock = new Map(catalog.map(item => [item.id, item]));
+  const draft = {
+    name: typeof saved?.name === 'string' ? saved.name : '',
+    theme: Object.hasOwn(basketThemes, saved?.theme) ? saved.theme : 'cozy',
+    colors: Array.isArray(saved?.colors) ? saved.colors.filter(color => Object.hasOwn(basketColors, color)) : ['pink', 'cream'],
+    items: Array.isArray(saved?.items) ? [...new Set(saved.items.filter(id => stock.has(id)))] : [],
+    key: typeof saved?.key === 'string' ? saved.key : crypto.randomUUID()
+  };
+  const element = (tag, value) => {
+    const node = document.createElement(tag);
+    if (value) node.textContent = value;
+    return node;
+  };
+  const button = (caption, title) => {
+    const node = element('button', caption);
+    node.type = 'button';
+    node.setAttribute('aria-label', title);
+    return node;
+  };
+  basketName.value = draft.name;
+  theme.replaceChildren(...Object.entries(basketThemes).map(([key, name]) => new Option(name, key)));
+  theme.value = draft.theme;
+  destination.replaceChildren(...lists.map(list => new Option(list.sugarbyte_lists.title, list.list_id)));
+  destination.value = lists.some(list => list.list_id === currentList) ? currentList : lists[0].list_id;
+  for (const [key, name] of Object.entries(basketColors)) {
+    const label = element('label');
+    label.dataset.color = key;
+    const input = element('input');
+    input.type = 'checkbox';
+    input.value = key;
+    input.checked = draft.colors.includes(key);
+    label.append(input, document.createTextNode(name));
+    palette.append(label);
+  }
+
+  function changeDraft(message = '') {
+    draft.key = crypto.randomUUID();
+    save(draft);
+    viewLink.hidden = true;
+    status.textContent = message;
+  }
+
+  function add(id) {
+    if (draft.items.includes(id)) return;
+    draft.items.push(id);
+    changeDraft(`${stock.get(id).name} added.`);
+    render();
+    items.querySelector('li:last-child button')?.focus({ preventScroll: true });
+  }
+
+  function dragItem(handle, id) {
+    let moved = false;
+    handle.onclick = event => { if (event.detail === 0 || !moved) add(id); };
+    handle.onpointerdown = event => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      moved = false;
+      handle.setPointerCapture(event.pointerId);
+      const drag = element('span', stock.get(id).emoji);
+      drag.className = 'private-basket-drag';
+      section.append(drag);
+      function move(pointer) {
+        if (Math.hypot(pointer.clientX - event.clientX, pointer.clientY - event.clientY) > 6) moved = true;
+        drag.style.left = `${pointer.clientX}px`;
+        drag.style.top = `${pointer.clientY}px`;
+      }
+      move(event);
+      handle.onpointermove = move;
+      function finish(pointer) {
+        handle.onpointermove = handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = null;
+        drag.remove();
+        const target = drop.getBoundingClientRect();
+        if (pointer.type === 'pointerup' && pointer.clientX >= target.left && pointer.clientX <= target.right
+          && pointer.clientY >= target.top && pointer.clientY <= target.bottom) add(id);
+      }
+      handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = finish;
+    };
+  }
+
+  function render() {
+    drop.dataset.color = draft.colors[0] ?? 'cream';
+    const matching = catalog.filter(item => item.themes.includes(draft.theme)
+      && (!draft.colors.length || item.colors.some(color => draft.colors.includes(color)))
+      && !draft.items.includes(item.id));
+    choices.replaceChildren(...matching.map(item => {
+      const row = element('div');
+      const handle = button(item.emoji, `Drag or add ${item.name}`);
+      handle.className = 'private-basket-handle';
+      dragItem(handle, item.id);
+      row.append(handle, element('span', item.name));
+      const append = button('Add', `Add ${item.name}`);
+      append.onclick = () => add(item.id);
+      row.append(append);
+      return row;
+    }));
+    if (!matching.length) choices.append(element('p', 'No more matches. Try a different theme or color.'));
+    items.replaceChildren(...draft.items.map(id => {
+      const item = stock.get(id);
+      const row = element('li');
+      const remove = button('Remove', `Remove ${item.name}`);
+      remove.onclick = () => {
+        draft.items = draft.items.filter(key => key !== id);
+        changeDraft(`${item.name} removed.`);
+        render();
+        const next = items.querySelector('button') ?? choices.querySelector('button') ?? theme;
+        next.focus({ preventScroll: true });
+      };
+      row.append(element('span', `${item.emoji} ${item.name}`), remove);
+      return row;
+    }));
+    empty.hidden = Boolean(draft.items.length);
+  }
+  form.oninput = event => {
+    if (event.target === basketName) {
+      draft.name = basketName.value;
+      changeDraft();
+    }
+  };
+  form.onchange = event => {
+    if (event.target === theme || palette.contains(event.target)) {
+      draft.theme = theme.value;
+      draft.colors = [...palette.querySelectorAll('input:checked')].map(input => input.value);
+      changeDraft();
+      render();
+    }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (shareButton.disabled) return;
+    if (!draft.name.trim() || !draft.items.length || !draft.colors.length) {
+      status.textContent = 'Add a name, at least one color, and an item before sharing.';
+      return;
+    }
+    const target = lists.find(list => list.list_id === destination.value);
+    if (!target) return;
+    save(draft);
+    shareButton.disabled = true;
+    status.textContent = 'Sharing your basket…';
+    try {
+      const published = await share(target.list_id, draft);
+      if (published === false || !section.isConnected) return;
+      status.textContent = `Basket shared to ${target.sugarbyte_lists.title}.`;
+      viewLink.hidden = false;
+      onShared(target.list_id);
+    } catch {
+      status.textContent = 'Could not share this basket. Try again.';
+    } finally {
+      shareButton.disabled = false;
+    }
+  };
+  render();
+  return () => {
+    form.oninput = form.onchange = form.onsubmit = null;
+    palette.querySelectorAll('label').forEach(label => label.remove());
+    choices.replaceChildren();
+    items.replaceChildren();
+    section.querySelector('.private-basket-drag')?.remove();
+    status.textContent = '';
+    viewLink.hidden = true;
+    shareButton.disabled = false;
+  };
+}

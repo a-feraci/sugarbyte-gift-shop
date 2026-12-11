@@ -14,6 +14,8 @@ The private page remembers the last list for each signed-in account on the devic
 
 The private menu opens dedicated pages for ita bag ideas, Brrr basket ideas, and the buyer shopping checklist. Buyers and owners can suggest a design on a list they belong to. Members can read those ideas without access to another member's shopping checklist. The checklist estimates Maryland sales tax and user-entered shipping separately from the wishlist's item-price budget. Optional chimes start muted.
 
+The Brrr Basket Studio lets editors build a price-free basket from a theme and color catalog, then share it on a list they edit. Sharing links catalog items to wishlist entries with starter price estimates. A claim applies to the same item across that list's wishes and baskets.
+
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 
 The Candy Glitch homepage features Bytebow and the Sugarbyte storefront, two original generated illustrations. The interface uses CSS pixel hearts and patterns. The earlier SVG arcade charm is still available in `assets/`. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.

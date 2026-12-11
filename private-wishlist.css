@@ -135,3 +135,35 @@
 .private-shipping { padding: .8rem; border-radius: .8rem; background: var(--lemon); }
 #private-shopping-totals { display: grid; grid-template-columns: 1fr auto; gap: .4rem .7rem; }
 #private-shopping-totals dd { margin: 0; font-weight: 800; }
+.private-studio-link { display: inline-block; margin-bottom: .7rem; font-weight: 800; }
+.private-studio form { display: grid; gap: .9rem; }
+.private-basket-fields, .private-basket-workspace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.private-basket-workspace h2 { font-size: clamp(1rem, 3vw, 1.35rem); }
+.private-basket-palette { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; border: 2px dashed var(--lilac); border-radius: .75rem; }
+.private-basket-palette label, .private-basket-swatches span {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .45rem;
+  border-radius: .6rem; background: var(--basket-color, var(--cream)); color: var(--ink);
+}
+.private-basket-palette input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; accent-color: var(--ink); }
+.private-studio [data-color="pink"], .private-basket-swatches [data-color="pink"] { --basket-color: var(--pink); }
+.private-studio [data-color="lilac"], .private-basket-swatches [data-color="lilac"] { --basket-color: var(--lilac); }
+.private-studio [data-color="blue"], .private-basket-swatches [data-color="blue"] { --basket-color: var(--blue); }
+.private-studio [data-color="lemon"], .private-basket-swatches [data-color="lemon"] { --basket-color: var(--lemon); }
+.private-studio [data-color="cream"], .private-basket-swatches [data-color="cream"] { --basket-color: var(--cream); }
+.private-basket-swatches { display: flex; flex-wrap: wrap; gap: .25rem; }
+.private-basket-drop {
+  position: sticky; top: calc(var(--private-header) + .5rem);
+  min-height: 9rem; padding: .7rem; border: 2px dashed var(--ink);
+  border-radius: 1.2rem 1.2rem 2rem 2rem; background: var(--basket-color, var(--cream));
+}
+#private-basket-catalog > div, #private-basket-items li {
+  display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; overflow-wrap: anywhere;
+  padding: .45rem 0; border-bottom: 1px dashed var(--ink);
+}
+#private-basket-items { list-style: none; padding: 0; margin: 0; max-height: 48vh; overflow: auto; }
+#private-basket-catalog span, #private-basket-items span { flex: 1 1 4rem; }
+.private-basket-handle { touch-action: none; cursor: grab; background: var(--lemon); }
+.private-basket-drag { position: fixed; z-index: 7; pointer-events: none; transform: translate(-50%, -50%); font-size: 2rem; }
+.private-basket-share { display: flex; align-items: end; flex-wrap: wrap; gap: .55rem; }
+.private-basket-share label { flex: 1 1 12rem; }
+.private-basket-claim-list li { margin-block: .45rem; }
