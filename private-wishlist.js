@@ -139,6 +139,11 @@ async function readPersonalClaims(current, wishes) {
   return new Set(rows.map(row => row.wish_id));
 }
 
+function receivedWishes(current) {
+  return current.role === 'editor' ? { data: [] }
+    : client.rpc('sugarbyte_received_wishes', { target_list: current.list_id });
+}
+
 function personalClaimButton(wish, current) {
   const button = element('button', '♡ Claimed', 'private-personal-claim');
   button.type = 'button';
@@ -171,8 +176,13 @@ function personalClaimButton(wish, current) {
 
 document.addEventListener('visibilitychange', async () => {
   const current = membership;
+  if (document.hidden || !current) return;
+  if (current.role !== 'editor' && view === 'wishes') {
+    await loadRoom();
+    return;
+  }
   const panel = get('private-personal-claims');
-  if (document.hidden || panel.hidden || !current || pendingPersonalSaves) return;
+  if (panel.hidden || pendingPersonalSaves) return;
   const version = loadVersion;
   const syncVersion = ++personalSyncVersion;
   try {
@@ -936,9 +946,10 @@ async function loadRoom(message = '') {
     }
     const requests = [
       client.from('sugarbyte_wishes').select('*').eq('list_id', current.list_id).order('heart_rank', { ascending: false }),
-      canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
+      canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] },
+      view === 'wishes' ? receivedWishes(current) : { data: [] }
     ];
-    const [wishes, claims] = (await Promise.all(requests)).map(ok);
+    const [wishes, claims, received] = (await Promise.all(requests)).map(ok);
     if (version !== loadVersion) return;
     if (canClaim) updateCart(wishes, claims);
     let showPersonalClaims = tracksPersonalClaims(current);
@@ -953,7 +964,8 @@ async function loadRoom(message = '') {
       }
     }
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
-    wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
+    const alreadyReceived = new Set(received.map(row => row.wish_id));
+    wishRows = wishes.filter(wish => !alreadyReceived.has(wish.id) && (!wish.archived || claimMap.has(wish.id))).map(wish => {
       const claim = claimMap.get(wish.id);
       return { wish, claim, price: linePrice(wish), rank: heartRank(wish.heart_rank),
         card: view === 'wishes' ? wishCard(wish, claim, current, version, showPersonalClaims) : null };
@@ -992,19 +1004,22 @@ async function loadRoom(message = '') {
 
 async function loadDesignGallery(current, version) {
   const canClaim = current.role !== 'editor';
-  const [designs, ideas, wishes, claims] = (await Promise.all([
+  const [designs, ideas, wishes, claims, received] = (await Promise.all([
     client.from('sugarbyte_designs').select('id,submitted_by,submitted_at,updated_at,draft')
       .eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
     client.from('sugarbyte_design_ideas').select('title,theme,items')
       .eq('list_id', current.list_id).eq('kind', gallery).order('submitted_at', { ascending: false }),
     canClaim ? client.from('sugarbyte_wishes').select('id,source_key,name,price,quantity,product_url,archived')
       .eq('list_id', current.list_id) : { data: [] },
-    canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
+    canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] },
+    receivedWishes(current)
   ])).map(ok);
   if (version !== loadVersion) return;
   if (canClaim) updateCart(wishes, claims);
   const claimed = new Map(claims.map(claim => [claim.wish_id, claim]));
-  const linked = new Map(wishes.map(wish => [wish.source_key, { wish, claim: claimed.get(wish.id) }]));
+  const alreadyReceived = new Set(received.map(row => row.wish_id));
+  const linked = new Map(wishes.filter(wish => !alreadyReceived.has(wish.id))
+    .map(wish => [wish.source_key, { wish, claim: claimed.get(wish.id) }]));
   const cards = designs.filter(({ draft }) => gallery === 'bag' ? draft.pieces?.length
     : draft.basket?.name || draft.basket?.items?.length).map(design => designCard(design, current, linked));
   cards.push(...ideas.map(ideaCard));
