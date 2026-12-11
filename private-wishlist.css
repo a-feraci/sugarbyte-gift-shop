@@ -222,6 +222,7 @@
 .private-ita-choice[aria-pressed="true"] { background: var(--pink); outline: 2px solid var(--ink); }
 .private-ita-choice img { width: 2rem; }
 .private-ita-choice span { font-size: .8rem; }
+.private-ita-choice-short { display: none; }
 @media (max-width: 39rem) {
   .private-ita-catalog { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
   .private-ita-choice {
@@ -229,7 +230,10 @@
     align-items: center; gap: .18rem; padding: .15rem .2rem;
   }
   .private-ita-choice img { width: .9rem; }
-  .private-ita-choice span { font-size: .7rem; line-height: 1.05; text-align: left; overflow-wrap: anywhere; }
+  .private-ita-choice span:not(.private-ita-choice-short) { display: none; }
+  .private-ita-choice .private-ita-choice-short {
+    display: block; font-size: .7rem; line-height: 1.05; text-align: left; overflow-wrap: anywhere;
+  }
 }
 .private-ita-chain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .private-ita-sticker {

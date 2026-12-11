@@ -3,7 +3,7 @@ import {
   heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
 } from './private-transfer.js?v=editor-save';
 import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=4';
-import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=4';
+import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=compact-labels';
 import { setupPrivateTour } from './private-tour.js?v=1';
 
 const get = id => document.getElementById(id);

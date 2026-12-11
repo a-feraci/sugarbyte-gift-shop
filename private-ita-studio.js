@@ -11,6 +11,13 @@ export const itaCharms = {
   ochaco: ['Ochaco keychain', 'flower'], sylveon: ['Sylveon keychain', 'bow'],
   jirachi: ['Jirachi star charm', 'star'], club: ['Literature Club book pin', 'book']
 };
+const shortCharmLabels = {
+  bow: 'Bow', cupcake: 'Cupcake', heart: 'Pixel heart', star: 'Dangle star', pearls: 'Pearls',
+  letter: 'Love letter', wand: 'Star wand', moon: 'Moon', flower: 'Flower', headphones: 'Headphones',
+  sayori: 'Sayori', monika: 'Monika', natsuki: 'Natsuki', yuri: 'Yuri', luka: 'Luka',
+  madoka: 'Madoka', kangel: 'KAngel', misa: 'Misa', ochaco: 'Ochaco', sylveon: 'Sylveon',
+  jirachi: 'Jirachi', club: 'Club book'
+};
 const corners = [
   ['Sayori', '☀', 'sayori'], ['Monika', '✎', 'monika'],
   ['Natsuki', '♥', 'natsuki'], ['Yuri', '☾', 'yuri']
@@ -187,7 +194,10 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
       const choice = { charm };
       const button = charmButton(charm, 'Select', 'private-ita-choice');
       button.dataset.charm = charm;
-      button.append(create('span', itaCharms[charm][0]));
+      const label = create('span', itaCharms[charm][0]);
+      const shortLabel = create('span', shortCharmLabels[charm]);
+      shortLabel.className = 'private-ita-choice-short';
+      button.append(label, shortLabel);
       wireDrag(button, choice, () => selectChoice(choice));
       return button;
     }));
