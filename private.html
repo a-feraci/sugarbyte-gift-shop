@@ -8,46 +8,58 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=buyer-budget">
+  <link rel="stylesheet" href="private-wishlist.css?v=bytebow">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=buyer-budget" type="module"></script>
+  <script src="private-wishlist.js?v=bytebow" type="module"></script>
 </head>
-<body>
-  <header class="masthead">
+<body class="private-page">
+  <header class="masthead private-masthead">
     <div class="shell masthead-inner">
-      <a class="brand" href="./"><span class="pixel-heart" aria-hidden="true"></span> Sugarbyte Gift Shop</a>
-      <button id="private-signout" type="button" hidden>Sign out</button>
+      <a class="brand private-brand" href="private.html"><span class="pixel-heart" aria-hidden="true"></span><span id="private-list-title">Private wishlist</span></a>
+      <details id="private-menu">
+        <summary aria-label="Wishlist menu"><span aria-hidden="true">☰</span> Menu</summary>
+        <nav class="private-menu-panel" aria-label="Private wishlist">
+          <label id="private-list-picker" hidden>Switch wishlist <select id="private-list"></select></label>
+          <a href="private.html">Wishes</a>
+          <a href="private.html?view=bag">Ita bag ideas</a>
+          <a href="private.html?view=basket">Brrr basket ideas</a>
+          <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
+          <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
+          <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
+          <button id="private-signout" type="button" hidden>Sign out</button>
+        </nav>
+      </details>
     </div>
   </header>
   <main class="shell private-shell">
-    <h1>Private wishlist</h1>
+    <div class="private-banner">
+      <picture>
+        <source media="(max-width: 42rem)" srcset="assets/storefront-small.jpg">
+        <img class="private-storefront" src="assets/storefront.jpg" alt="" width="1200" height="800">
+      </picture>
+      <img class="private-bytebow" src="assets/bytebow.png" alt="Bytebow waving" width="480" height="480">
+      <span class="pixel-heart private-glitch-heart" aria-hidden="true"></span>
+      <h1 id="private-page-title">Private wishlist</h1>
+    </div>
     <p id="private-status" role="status">Checking setup…</p>
     <form id="private-signin" class="panel private-form" hidden>
       <label>Invited email <input name="email" type="email" autocomplete="email" required></label>
       <button type="submit" class="primary">Email me a sign-in link</button>
     </form>
     <section id="private-room" hidden aria-labelledby="private-list-title">
-      <div class="panel private-room-header">
-        <div>
-          <p class="private-list-caption">Viewing wishlist</p>
-          <h2 id="private-list-title"></h2>
-        </div>
-        <div class="private-room-controls">
-          <label id="private-list-picker" hidden>Switch wishlist <select id="private-list"></select></label>
-          <button type="button" id="private-refresh">Refresh wishlist</button>
-        </div>
-      </div>
+      <div id="private-wishlist-view">
       <section id="private-budget" class="panel private-budget" aria-labelledby="private-budget-title" hidden>
         <div>
           <h3 id="private-budget-title"><span class="pixel-heart" aria-hidden="true"></span> Gift budget</h3>
           <p id="private-budget-balance" role="status"></p>
         </div>
         <form id="private-budget-form">
-          <label>Budget ($) <input name="budget" type="number" inputmode="decimal" min="0" max="99999999.99" step=".01" placeholder="200"></label>
+          <label>Your budget in USD <input name="budget" type="number" inputmode="decimal" min="0" max="99999999.99" step=".01" placeholder="Enter amount" aria-describedby="private-budget-hint" required></label>
           <button type="submit" class="primary">Set budget</button>
+          <button type="button" id="private-clear-budget" hidden>Clear</button>
         </form>
         <label class="private-check"><input id="private-show-all" type="checkbox"> Show all (ignore budget)</label>
-        <p id="private-budget-hint">Set a budget to see gifts you can still afford.</p>
+        <p id="private-budget-hint">No budget set. Enter an amount, then tap Set budget.</p>
       </section>
       <section id="private-editor" class="panel private-editor" aria-labelledby="private-editor-title" hidden>
         <h3 id="private-editor-title">Add a wish</h3>
@@ -117,9 +129,45 @@
       </form>
       <p id="private-wish-count" role="status"></p>
       <div id="private-wishes" class="grid"></div>
-      <h3 class="private-heading">Shared designs</h3>
-      <div id="private-designs" class="grid"></div>
+      </div>
+      <section id="private-design-view" hidden>
+        <form id="private-idea-form" class="panel private-idea-form" hidden>
+          <h2>Suggest a design</h2>
+          <label>Idea name <input name="title" required maxlength="80"></label>
+          <label>Theme and colors <input name="theme" maxlength="100"></label>
+          <label>Suggested items or layout <textarea name="items" required maxlength="800" rows="4"></textarea></label>
+          <p>Everyone on this wishlist can see the idea. Keep surprise plans in your shopping checklist.</p>
+          <button type="submit" class="primary">Share idea</button>
+          <p id="private-idea-status" role="status"></p>
+        </form>
+        <div id="private-designs" class="grid"></div>
+      </section>
+      <section id="private-shopping-view" hidden>
+        <div class="panel private-shopping-panel">
+          <div id="private-checklist"></div>
+          <div class="private-shipping">
+            <h2>Checkout estimate</h2>
+            <label>Estimated shipping for these gifts ($) <input id="private-shipping" type="number" inputmode="decimal" min="0" max="99999999.99" step=".01" placeholder="Enter shipping"></label>
+            <label class="private-check"><input id="private-shipping-tax" type="checkbox"> Shipping includes handling or is taxable</label>
+            <dl id="private-shopping-totals" aria-live="polite"></dl>
+            <p>Uses Maryland’s standard 6% sales tax. Separately stated delivery is excluded unless you mark it taxable. Actual checkout totals may vary. <a href="https://www.marylandtaxes.gov/forms/Business_Tax_Tips/bustip8.pdf">Maryland tax guidance</a></p>
+          </div>
+        </div>
+      </section>
     </section>
   </main>
+  <div id="private-cheer" class="cheer" aria-hidden="true"></div>
+  <p id="private-cheer-status" class="visually-hidden" role="status"></p>
+  <template id="private-cheer-template">
+    <div class="cheer-bubble">
+      <div class="cheer-art">
+        <img src="assets/bytebow.png" alt="" width="480" height="480">
+        <span class="pixel-heart cheer-heart cheer-left"></span>
+        <span class="pixel-heart cheer-heart cheer-right"></span>
+        <span class="pixel-heart cheer-heart cheer-top"></span>
+      </div>
+      <strong></strong>
+    </div>
+  </template>
 </body>
 </html>

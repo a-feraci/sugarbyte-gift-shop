@@ -15,7 +15,20 @@ const designStatus = get('private-design-status');
 const filters = get('private-filters');
 const budgetForm = get('private-budget-form');
 const showAll = get('private-show-all');
+const chimes = get('private-chimes');
+const menu = get('private-menu');
+const ideaForm = get('private-idea-form');
+const shipping = get('private-shipping');
+const shippingTax = get('private-shipping-tax');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const viewNames = new Map([['bag', 'Ita bag ideas'], ['basket', 'Brrr basket ideas'], ['shopping', 'Shopping checklist']]);
+const requestedView = new URL(location.href).searchParams.get('view');
+const view = viewNames.has(requestedView) ? requestedView : 'wishes';
+const designView = view === 'bag' || view === 'basket';
+get('private-page-title').textContent = viewNames.get(view) ?? 'Private wishlist';
+for (const link of menu.querySelectorAll('a')) {
+  if ((new URL(link.href).searchParams.get('view') ?? 'wishes') === view) link.setAttribute('aria-current', 'page');
+}
 const photoBucket = 'sugarbyte-wish-photos';
 const objectURLs = new Set();
 const art = {
@@ -36,6 +49,9 @@ let selectedRank = 0;
 let wishRows = [];
 let budgetCents = null;
 let remainingCents = null;
+let pendingIdea;
+let cheerTimer;
+let audioContext;
 
 function readPreference(key) {
   try {
@@ -55,6 +71,58 @@ function savePreference(key, value) {
 
 const lastListKey = identity => `sugarbyte-private-list:${identity}`;
 const budgetKey = () => `sugarbyte-private-budget:${userId}:${membership.list_id}`;
+const shippingKey = () => `sugarbyte-private-shipping:${userId}:${membership.list_id}`;
+const chimeKey = 'sugarbyte-private-chimes';
+chimes.checked = readPreference(chimeKey) === 'on';
+chimes.addEventListener('change', () => savePreference(chimeKey, chimes.checked ? 'on' : 'off'));
+
+document.addEventListener('click', event => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.open) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+});
+
+function prepareChime() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!chimes.checked || !Audio) return;
+  try {
+    audioContext ??= new Audio();
+    audioContext.resume().catch(() => {});
+  } catch {
+    // The visual cheer is available without audio.
+  }
+}
+
+function cheer(message, claimed = false) {
+  clearTimeout(cheerTimer);
+  const bubble = get('private-cheer-template').content.firstElementChild.cloneNode(true);
+  bubble.querySelector('strong').textContent = message;
+  get('private-cheer').replaceChildren(bubble);
+  get('private-cheer-status').textContent = message;
+  cheerTimer = setTimeout(() => {
+    get('private-cheer').replaceChildren();
+    get('private-cheer-status').textContent = '';
+  }, 3200);
+  if (!chimes.checked || audioContext?.state !== 'running') return;
+  const notes = claimed ? [659.25, 880, 1046.5] : [523.25, 659.25, 783.99];
+  for (const [index, frequency] of notes.entries()) {
+    const start = audioContext.currentTime + index * .095;
+    const tone = audioContext.createOscillator();
+    const volume = audioContext.createGain();
+    tone.type = 'sine';
+    tone.frequency.value = frequency;
+    volume.gain.setValueAtTime(.0001, start);
+    volume.gain.exponentialRampToValueAtTime(.075, start + .025);
+    volume.gain.exponentialRampToValueAtTime(.0001, start + .23);
+    tone.connect(volume).connect(audioContext.destination);
+    tone.start(start);
+    tone.stop(start + .24);
+  }
+}
 
 function priceInCents(value) {
   if (value == null || value === '') return null;
@@ -63,15 +131,16 @@ function priceInCents(value) {
 }
 
 function updateBudget() {
-  const myGifts = wishRows.filter(row => row.claim?.buyer_id === userId);
+  const myGifts = ownGifts();
   const committed = myGifts.reduce((sum, row) => sum + (row.price ?? 0), 0);
   remainingCents = budgetCents === null ? null : budgetCents - committed;
   get('private-budget-balance').textContent = remainingCents === null
     ? '' : `${money.format(remainingCents / 100)} left to spend`;
   const unknown = myGifts.filter(row => row.price === null).length;
   showAll.disabled = budgetCents === null;
+  get('private-clear-budget').hidden = budgetCents === null;
   get('private-budget-hint').textContent = budgetCents === null
-    ? 'Set a budget to see gifts you can still afford.'
+    ? 'No budget set. Enter an amount, then tap Set budget.'
     : `${money.format(committed / 100)} in your claims and purchases.${unknown ? ` ${unknown} without a price.` : ''} Choose My gifts to manage your claims.`;
 }
 
@@ -107,10 +176,18 @@ function configureList() {
   filters.elements.collection.replaceChildren(new Option('All collections', ''));
   get('private-budget').hidden = !canClaim;
   get('private-claim-filter').hidden = !canClaim;
+  get('private-checklist-link').hidden = !canClaim;
+  get('private-idea-form').hidden = !(canClaim && designView);
+  ideaForm.reset();
+  get('private-idea-status').textContent = '';
+  pendingIdea = undefined;
   budgetForm.reset();
   budgetCents = canClaim ? priceInCents(readPreference(budgetKey())) : null;
   budgetForm.elements.budget.value = budgetCents === null ? '' : (budgetCents / 100).toFixed(2);
   showAll.checked = false;
+  const savedShipping = (canClaim ? readPreference(shippingKey()) : '')?.split('|') ?? [];
+  shipping.value = savedShipping[0] ?? '';
+  shippingTax.checked = savedShipping[1] === 'yes';
   remainingCents = null;
 }
 
@@ -131,7 +208,7 @@ function clearPrivateContent() {
   wishRows = [];
   get('private-wish-count').textContent = '';
   get('private-budget-balance').textContent = '';
-  for (const id of ['private-wishes', 'private-designs', 'private-picks']) get(id).replaceChildren();
+  for (const id of ['private-wishes', 'private-designs', 'private-picks', 'private-checklist', 'private-shopping-totals']) get(id).replaceChildren();
   for (const url of objectURLs) URL.revokeObjectURL(url);
   objectURLs.clear();
 }
@@ -242,6 +319,7 @@ function claimButton(label, action, wish, claim, current) {
   const button = element('button', label, action === 'reserve' ? 'primary' : '');
   button.type = 'button';
   button.addEventListener('click', async () => {
+    if (action === 'reserve') prepareChime();
     button.disabled = true;
     try {
       const claims = client.from('sugarbyte_claims');
@@ -256,7 +334,10 @@ function claimButton(label, action, wish, claim, current) {
           .eq('wish_id', wish.id).eq('buyer_id', claim.buyer_id).select('wish_id'));
         if (!released.length) throw new Error('Claim changed');
       }
-      if (membership === current) await loadRoom('Gift claim updated.');
+      if (membership === current) {
+        if (action === 'reserve') cheer('Gift claimed! ✦', true);
+        await loadRoom('Gift claim updated.');
+      }
     } catch (error) {
       if (membership === current) await loadRoom(error.code === '23505'
         ? 'Someone else already claimed this gift.' : 'That claim could not be changed. The list was refreshed.');
@@ -326,7 +407,7 @@ function wishCard(wish, claim, current, version) {
 function designCard({ draft, submitted_at: submittedAt }) {
   const card = element('article', '', 'panel private-design');
   card.append(element('h4', new Date(submittedAt).toLocaleDateString()));
-  for (const side of ['front', 'back']) {
+  for (const side of view === 'bag' ? ['front', 'back'] : []) {
     const figure = element('figure', '', 'private-bag');
     figure.append(element('figcaption', side === 'front' ? 'Bag front' : 'Bag back'));
     const bag = element('div', '', 'lab-bag');
@@ -353,7 +434,7 @@ function designCard({ draft, submitted_at: submittedAt }) {
     card.append(figure);
   }
   const basket = draft.basket;
-  if (basket?.name || basket?.items?.length) {
+  if (view === 'basket') {
     card.append(element('h4', basket.name || 'Brrr Basket'));
     const items = element('ul');
     for (const item of basket.items ?? []) {
@@ -366,28 +447,118 @@ function designCard({ draft, submitted_at: submittedAt }) {
   return card;
 }
 
+function ideaCard(idea) {
+  const card = element('article', '', 'panel private-design');
+  card.append(element('h3', idea.title), element('p', 'Idea from a buyer'));
+  if (idea.theme) card.append(element('p', idea.theme));
+  card.append(element('p', idea.items, 'private-idea-items'));
+  return card;
+}
+
+function ownGifts() {
+  return wishRows.filter(row => row.claim?.buyer_id === userId);
+}
+
+function renderShoppingTotals() {
+  const gifts = ownGifts();
+  const subtotal = gifts.reduce((sum, row) => sum + (row.price ?? 0), 0);
+  const paid = gifts.reduce((sum, row) => sum + (row.claim.status === 'purchased' ? row.price ?? 0 : 0), 0);
+  const delivery = priceInCents(shipping.value) ?? 0;
+  const tax = Math.round((subtotal + (shippingTax.checked ? delivery : 0)) * .06);
+  const totals = [
+    ['Items subtotal', subtotal], ['Already marked purchased (items)', paid],
+    ['Estimated shipping', delivery], ['Estimated Maryland tax', tax],
+    ['Estimated total', subtotal + delivery + tax]
+  ];
+  get('private-shopping-totals').replaceChildren(...totals.flatMap(([label, cents]) => [
+    element('dt', label), element('dd', money.format(cents / 100))
+  ]));
+}
+
+function renderChecklist(current) {
+  const checklist = get('private-checklist');
+  const gifts = ownGifts();
+  const groups = [['claimed', 'To buy'], ['purchased', 'Purchased']];
+  for (const [state, title] of groups) {
+    checklist.append(element('h2', title));
+    const rows = gifts.filter(row => row.claim.status === state);
+    if (!rows.length) {
+      checklist.append(element('p', state === 'claimed' ? 'No gifts to buy yet.' : 'No purchases marked yet.'));
+      continue;
+    }
+    const list = element('ul', '', 'private-checklist-items');
+    for (const { wish, claim, price } of rows) {
+      const item = element('li');
+      item.append(element('strong', wish.name), element('p', price === null ? 'Price unknown' : money.format(price / 100)));
+      const actions = element('div', '', 'actions');
+      const url = shopURL(wish.product_url);
+      if (url) {
+        const link = element('a', 'Open product');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        actions.append(link);
+      }
+      if (state === 'claimed') actions.append(claimButton('Mark purchased', 'purchase', wish, claim, current));
+      actions.append(claimButton('Release claim', 'release', wish, claim, current));
+      item.append(actions);
+      list.append(item);
+    }
+    checklist.append(list);
+  }
+  const unknown = gifts.filter(row => row.price === null).length;
+  if (unknown) checklist.append(element('p', `${unknown} of your gifts have no price and are excluded from the estimate.`));
+  renderShoppingTotals();
+}
+
 async function loadRoom(message = '') {
   clearPrivateContent();
   const version = loadVersion;
   const current = membership;
   if (!current) return;
-  get('private-editor').hidden = current.role !== 'editor';
+  const canClaim = current.role !== 'editor';
+  get('private-editor').hidden = canClaim;
+  get('private-wishlist-view').hidden = view !== 'wishes';
+  get('private-design-view').hidden = !designView;
+  get('private-shopping-view').hidden = view !== 'shopping' || !canClaim;
   get('private-list-title').textContent = current.sugarbyte_lists.title;
-  status.textContent = 'Loading private wishlist…';
+  if (view === 'shopping' && !canClaim) {
+    status.textContent = 'The shopping checklist is available to buyers on this wishlist.';
+    return;
+  }
+  status.textContent = 'Loading…';
   try {
+    if (designView) {
+      const [designs, ideas] = (await Promise.all([
+        client.from('sugarbyte_designs').select('submitted_at,draft').eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
+        client.from('sugarbyte_design_ideas').select('title,theme,items')
+          .eq('list_id', current.list_id).eq('kind', view).order('submitted_at', { ascending: false })
+      ])).map(ok);
+      if (version !== loadVersion) return;
+      const cards = designs.filter(({ draft }) => view === 'bag' ? draft.pieces?.length
+        : draft.basket?.name || draft.basket?.items?.length).map(designCard);
+      cards.push(...ideas.map(ideaCard));
+      get('private-designs').replaceChildren(...(cards.length ? cards : [element('p', 'No ideas shared yet.')]));
+      status.textContent = message;
+      return;
+    }
     const requests = [
       client.from('sugarbyte_wishes').select('*').eq('list_id', current.list_id).order('heart_rank', { ascending: false }),
-      client.from('sugarbyte_designs').select('submitted_at,draft').eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
-      current.role === 'editor' ? { data: [] } : client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id)
+      canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
     ];
-    const [wishes, designs, claims] = (await Promise.all(requests)).map(ok);
+    const [wishes, claims] = (await Promise.all(requests)).map(ok);
     if (version !== loadVersion) return;
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
     wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
       const claim = claimMap.get(wish.id);
       return { wish, claim, price: priceInCents(wish.price), rank: heartRank(wish.heart_rank),
-        card: wishCard(wish, claim, current, version) };
+        card: view === 'wishes' ? wishCard(wish, claim, current, version) : null };
     });
+    if (view === 'shopping') {
+      renderChecklist(current);
+      status.textContent = message;
+      return;
+    }
     const collection = filters.elements.collection;
     const chosenCollection = collection.value;
     const collections = [...new Set(wishRows.map(({ wish }) => wish.collection))]
@@ -396,7 +567,6 @@ async function loadRoom(message = '') {
     if (collections.includes(chosenCollection)) collection.value = chosenCollection;
     if (current.role !== 'editor') updateBudget();
     renderWishFilters();
-    get('private-designs').replaceChildren(...(designs.length ? designs.map(designCard) : [element('p', 'No designs shared yet.')]));
     if (current.role === 'editor') {
       updateDesignButton();
       try {
@@ -421,6 +591,10 @@ async function setSession(session, preferredList) {
   if (!keepEditorDraft) editWish();
   get('private-room').hidden = true;
   get('private-signout').hidden = !identity;
+  get('private-refresh').hidden = !identity;
+  get('private-list-picker').hidden = true;
+  get('private-checklist-link').hidden = true;
+  get('private-list-title').textContent = 'Private wishlist';
   signin.hidden = Boolean(identity);
   status.textContent = identity ? 'Checking your invitation…' : 'Sign in with the email on your invitation.';
   if (!identity) return;
@@ -441,6 +615,7 @@ async function setSession(session, preferredList) {
       membership = lists.find(entry => entry.list_id === picker.value);
       savePreference(lastListKey(identity), membership.list_id);
       configureList();
+      menu.open = false;
       editWish();
       share.reset();
       designStatus.textContent = '';
@@ -451,6 +626,7 @@ async function setSession(session, preferredList) {
     picker.value = membership.list_id;
     savePreference(lastListKey(identity), membership.list_id);
     if (membership.list_id !== preferredList || membership.role !== previousRole) configureList();
+    get('private-checklist-link').hidden = membership.role === 'editor';
     if (keepEditorDraft && (membership.list_id !== preferredList || membership.role !== 'editor')) editWish();
     get('private-room').hidden = false;
     await loadRoom();
@@ -509,6 +685,7 @@ wishForm.addEventListener('submit', async event => {
     sharedSourceKey: original?.source_key ?? (newWishKey ??= crypto.randomUUID())
   };
   let uploaded = fields.has('removePhoto') ? null : original?.photo_path ?? null;
+  prepareChime();
   button.disabled = true;
   saveStatus.textContent = 'Saving your wish…';
   try {
@@ -528,6 +705,7 @@ wishForm.addEventListener('submit', async event => {
     if (membership !== current) return;
     editWish();
     saveStatus.textContent = 'Saved to the shared wishlist.';
+    cheer('Wish saved! ♡');
     await loadRoom('Wish saved.');
   } catch {
     if (membership === current) saveStatus.textContent = 'Could not save this wish. Check your connection and try again.';
@@ -544,6 +722,7 @@ designButton.addEventListener('click', async () => {
   if (pendingDesign?.serialized !== serialized || pendingDesign?.list !== current.list_id) {
     pendingDesign = { list: current.list_id, serialized, key: crypto.randomUUID() };
   }
+  prepareChime();
   designButton.dataset.sending = 'true';
   designButton.disabled = true;
   designStatus.textContent = 'Sharing your design…';
@@ -554,12 +733,50 @@ designButton.addEventListener('click', async () => {
     pendingDesign = undefined;
     if (membership !== current) return;
     designStatus.textContent = 'Design shared with the family.';
+    cheer('Design shared! ♡');
     await loadRoom('Design shared.');
   } catch {
     if (membership === current) designStatus.textContent = 'Could not share this design. Try again.';
   } finally {
     delete designButton.dataset.sending;
     updateDesignButton();
+  }
+});
+
+ideaForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const current = membership;
+  const button = ideaForm.querySelector('button');
+  const message = get('private-idea-status');
+  if (!current || current.role === 'editor' || !designView || button.disabled) return;
+  const fields = new FormData(ideaForm);
+  const title = fields.get('title').trim();
+  const theme = fields.get('theme').trim();
+  const items = fields.get('items').trim();
+  if (!title || !items) {
+    message.textContent = 'Enter a name and some ideas to share.';
+    return;
+  }
+  const draft = { list_id: current.list_id, kind: view, title, theme, items };
+  const serialized = JSON.stringify(draft);
+  if (pendingIdea?.serialized !== serialized) pendingIdea = { serialized, id: crypto.randomUUID() };
+  const attempt = pendingIdea;
+  prepareChime();
+  button.disabled = true;
+  message.textContent = 'Sharing your idea…';
+  try {
+    ok(await client.from('sugarbyte_design_ideas')
+      .upsert({ id: attempt.id, ...draft }, { onConflict: 'id', ignoreDuplicates: true }));
+    if (attempt === pendingIdea) pendingIdea = undefined;
+    if (membership !== current) return;
+    ideaForm.reset();
+    message.textContent = 'Idea shared on this wishlist.';
+    cheer('Idea shared! ♡');
+    await loadRoom();
+  } catch {
+    if (membership === current) message.textContent = 'Could not share your idea. Please try again.';
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -632,7 +849,7 @@ filters.addEventListener('input', renderWishFilters);
 showAll.addEventListener('change', renderWishFilters);
 budgetForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (!membership || membership.role === 'editor') return;
+  if (!membership || membership.role === 'editor' || view !== 'wishes') return;
   const value = budgetForm.elements.budget.value;
   budgetCents = priceInCents(value);
   savePreference(budgetKey(), value);
@@ -640,7 +857,25 @@ budgetForm.addEventListener('submit', event => {
   updateBudget();
   renderWishFilters();
 });
+get('private-clear-budget').addEventListener('click', () => {
+  if (!membership || membership.role === 'editor' || view !== 'wishes') return;
+  budgetForm.reset();
+  budgetCents = null;
+  savePreference(budgetKey(), '');
+  showAll.checked = false;
+  updateBudget();
+  renderWishFilters();
+  budgetForm.elements.budget.focus();
+});
+for (const control of [shipping, shippingTax]) {
+  control.addEventListener('input', () => {
+    if (!membership || membership.role === 'editor' || view !== 'shopping' || !shipping.validity.valid) return;
+    savePreference(shippingKey(), `${shipping.value}|${shippingTax.checked ? 'yes' : 'no'}`);
+    renderShoppingTotals();
+  });
+}
 get('private-refresh').addEventListener('click', () => {
+  menu.open = false;
   if (userId) setSession({ user: { id: userId } }, membership?.list_id);
 });
 window.addEventListener('storage', event => {
