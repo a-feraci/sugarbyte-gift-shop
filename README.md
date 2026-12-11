@@ -18,6 +18,8 @@ The Brrr Basket Studio lets editors build a price-free basket from a theme and c
 
 The private Ita Bag Studio adds a hanging front chain and four reserved Literature Club corners. Its charm checklist uses the same wish and claim records as the buyer shopping checklist. The header shopping bag shows the signed-in buyer's claims for the selected wishlist across the private pages.
 
+The seasonal basket catalog includes Pink Peppermint, Ice Blue Snow Ballet, and Gingerbread & Cream. Buyers get an estimated item price and a retailer or collection link where available. Ita bag charms can be repeated on snap points. A shared design shows how many times a charm was placed and keeps one claim per charm type per list.
+
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 
 The Candy Glitch homepage features Bytebow and the Sugarbyte storefront, two original generated illustrations. The interface uses CSS pixel hearts and patterns. The earlier SVG arcade charm is still available in `assets/`. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.

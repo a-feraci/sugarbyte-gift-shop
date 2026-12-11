@@ -3,7 +3,13 @@ export const itaCharms = {
   heart: ['Pixel heart pin', 'heart'], star: ['Star dangle charm', 'star'],
   pearls: ['Pearl strand', 'pearls'], letter: ['Love letter pin', 'letter'],
   wand: ['Star wand charm', 'wand'], moon: ['Crescent moon charm', 'moon'],
-  flower: ['Pastel flower charm', 'flower'], headphones: ['Pastel headphones pin', 'headphones']
+  flower: ['Pastel flower charm', 'flower'], headphones: ['Pastel headphones pin', 'headphones'],
+  sayori: ['Sayori keychain', 'flower'], monika: ['Monika keychain', 'book'],
+  natsuki: ['Natsuki keychain', 'bow'], yuri: ['Yuri keychain', 'moon'],
+  luka: ['Megurine Luka keychain', 'headphones'], madoka: ['Madoka keychain', 'wand'],
+  kangel: ['KAngel keychain', 'screen'], misa: ['Misa keychain', 'moon'],
+  ochaco: ['Ochaco keychain', 'flower'], sylveon: ['Sylveon keychain', 'bow'],
+  jirachi: ['Jirachi star charm', 'star'], club: ['Literature Club book pin', 'book']
 };
 const corners = [
   ['Sayori', '☀', 'sayori'], ['Monika', '✎', 'monika'],
@@ -11,13 +17,22 @@ const corners = [
 ];
 const hooks = [[29, 41], [40, 46], [50, 47], [60, 46], [71, 41]];
 const blocked = (x, y) => (x < 26 || x > 74) && (y < 32 || y > 68);
+const spots = {
+  front: [...hooks.map(([x, y]) => ({ x, y, anchor: y - 6, label: 'Chain' })),
+    ...[[30, 20], [42, 24], [55, 24], [70, 20], [18, 51], [83, 51],
+      [30, 66], [44, 66], [57, 66], [71, 66], [37, 83], [50, 83], [63, 83]]
+      .map(([x, y]) => ({ x, y, anchor: y, label: 'Front window' }))],
+  back: [[36, 23], [50, 24], [64, 23], [23, 38], [38, 42], [50, 42], [62, 42], [77, 38],
+    [31, 55], [44, 58], [56, 58], [69, 55], [40, 72], [60, 72], [50, 82]]
+    .map(([x, y]) => ({ x, y, anchor: y, label: 'Back window' }))
+};
 const create = (tag, caption = '') => {
   const node = document.createElement(tag);
   node.textContent = caption;
   return node;
 };
 
-export function addItaTrim(board, editable = false) {
+export function addItaTrim(board) {
   const chain = create('img');
   chain.src = 'assets/ita-chain.svg';
   chain.alt = 'Gold charm chain';
@@ -33,37 +48,31 @@ export function addItaTrim(board, editable = false) {
     sticker.title = `${name} corner · reserved`;
     board.append(sticker);
   }
-  if (editable) {
-    for (const [x, y] of hooks) {
-      const slot = create('span');
-      slot.className = 'private-ita-hook';
-      slot.style.left = `${x}%`;
-      slot.style.top = `${y - 6}%`;
-      slot.setAttribute('aria-hidden', 'true');
-      board.append(slot);
-    }
-  }
 }
 
 export function mountItaStudio({ section, lists, currentList, saved, save, share, onShared }) {
   const form = section.querySelector('form');
-  const { bagName, destination, placement } = form.elements;
+  const { bagName, destination } = form.elements;
   const status = section.querySelector('[role="status"]');
   const shareButton = form.querySelector('[type="submit"]');
   const viewLink = section.querySelector('#private-ita-view');
   const palette = section.querySelector('#private-ita-catalog');
+  const removeButton = section.querySelector('#private-ita-remove');
+  const selectedLabel = section.querySelector('#private-ita-selected');
   const boards = [...section.querySelectorAll('[data-ita-side]')];
   const draft = {
     name: typeof saved?.name === 'string' ? saved.name : '',
     key: typeof saved?.key === 'string' ? saved.key : crypto.randomUUID(),
     pieces: Array.isArray(saved?.pieces) ? saved.pieces.filter(p => Object.hasOwn(itaCharms, p?.charm)
-      && ['front', 'back'].includes(p.side) && Number.isFinite(p.x) && Number.isFinite(p.y)) : []
+      && ['front', 'back'].includes(p.side) && Number.isFinite(p.x) && Number.isFinite(p.y))
+      .map(piece => ({ ...piece, id: piece.id ?? crypto.randomUUID() })) : []
   };
   bagName.value = draft.name;
   destination.replaceChildren(...lists.map(list => new Option(list.sugarbyte_lists.title, list.list_id)));
   destination.value = lists.some(list => list.list_id === currentList) ? currentList : lists[0].list_id;
   let alive = true;
   let dragged = null;
+  let selected = null;
 
   function change(message = '') {
     draft.key = crypto.randomUUID();
@@ -72,41 +81,53 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
     status.textContent = message;
   }
 
-  function place(charm, side, x, y) {
-    const name = itaCharms[charm][0];
-    x = Math.min(92, Math.max(8, Math.round(x)));
-    y = Math.min(90, Math.max(10, Math.round(y)));
+  function selectChoice(choice) {
+    selected = choice;
+    const name = choice ? itaCharms[choice.charm][0] : '';
+    selectedLabel.textContent = name ? `Selected: ${name}${choice.id ? ' · choose a dot to move it' : ''}` : 'Choose a charm to get started.';
+    removeButton.hidden = !choice?.id;
+    for (const button of palette.querySelectorAll('[data-charm]')) {
+      button.setAttribute('aria-pressed', String(!choice?.id && choice?.charm === button.dataset.charm));
+    }
+    section.classList.toggle('has-ita-selection', Boolean(choice));
+  }
+
+  function occupied(side, spot, movingId) {
+    return draft.pieces.some(piece => piece.id !== movingId && piece.side === side
+      && Math.abs(piece.x - spot.x) < 6 && Math.abs(piece.y - spot.y) < 7);
+  }
+
+  function place(choice, side, spot) {
+    if (!choice) {
+      status.textContent = 'Choose a charm, then tap a dot.';
+      return;
+    }
+    if (occupied(side, spot, choice.id)) {
+      status.textContent = 'That dot already has a charm. Choose an open one.';
+      return;
+    }
+    const existing = draft.pieces.find(piece => piece.id === choice.id);
+    const coordinates = { side, x: spot.x, y: spot.y };
+    if (existing) Object.assign(existing, coordinates);
+    else draft.pieces.push({ id: crypto.randomUUID(), charm: choice.charm, ...coordinates });
+    change(`${itaCharms[choice.charm][0]} placed on the ${spot.label.toLowerCase()}.`);
+    if (choice.id) selected = null;
+    render();
+  }
+
+  function drop(choice, side, x, y) {
     if (side === 'front' && blocked(x, y)) {
       status.textContent = 'That corner already has a Literature Club sticker.';
       return;
     }
-    if (side === 'front') {
-      const hook = hooks.find(([hx, hy]) => Math.abs(hx - x) <= 5 && Math.abs(hy - y - 6) <= 10);
-      if (hook) [x, y] = hook;
-    }
-    if (draft.pieces.some(piece => piece.charm !== charm && piece.side === side
-      && Math.abs(piece.x - x) < 9 && Math.abs(piece.y - y) < 10)) {
-      status.textContent = 'That spot already has a charm.';
-      return;
-    }
-    const existing = draft.pieces.find(piece => piece.charm === charm);
-    if (existing) Object.assign(existing, { side, x, y });
-    else draft.pieces.push({ charm, side, x, y });
-    change(`${name} placed on the ${side}.`);
-    render();
-    section.querySelector(`button[data-pin="${charm}"]`)?.focus({ preventScroll: true });
+    const distances = spots[side].map(spot => ({ spot, distance: Math.min(
+      Math.hypot(spot.x - x, (spot.anchor - y) * .75), Math.hypot(spot.x - x, (spot.y - y) * .75)
+    ) })).sort((a, b) => a.distance - b.distance);
+    if (distances[0].distance <= 12) place(choice, side, distances[0].spot);
+    else status.textContent = 'Drag closer to a snap dot.';
   }
 
-  function addByButton(charm) {
-    const side = placement.value === 'back' ? 'back' : 'front';
-    const spots = placement.value === 'chain' ? hooks : [[34, 34], [49, 30], [64, 33], [34, 63], [50, 68], [64, 64]];
-    const spot = spots.find(([x, y]) => !draft.pieces.some(piece => piece.side === side
-      && Math.abs(piece.x - x) < 9 && Math.abs(piece.y - y) < 10));
-    if (spot) place(charm, side, ...spot);
-    else status.textContent = 'That area is full. Try another part of the bag.';
-  }
-
-  function wireDrag(button, charm, click) {
+  function wireDrag(button, choice, click) {
     let moved = false;
     button.onclick = event => { if (!moved || event.detail === 0) click(); };
     button.onpointerdown = start => {
@@ -133,7 +154,7 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
           const x = (event.clientX - rect.left) * 100 / rect.width;
           const y = (event.clientY - rect.top) * 100 / rect.height;
           if (x >= 0 && x <= 100 && y >= 0 && y <= 100) {
-            place(charm, board.dataset.itaSide, x, y);
+            drop(choice, board.dataset.itaSide, x, y);
             break;
           }
         }
@@ -154,31 +175,54 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
     return button;
   }
   function render() {
-    palette.replaceChildren(...Object.keys(itaCharms).filter(charm => !draft.pieces.some(p => p.charm === charm)).map(charm => {
-      const button = charmButton(charm, 'Add', 'private-ita-choice');
+    palette.replaceChildren(...Object.keys(itaCharms).map(charm => {
+      const choice = { charm };
+      const button = charmButton(charm, 'Select', 'private-ita-choice');
+      button.dataset.charm = charm;
       button.append(create('span', itaCharms[charm][0]));
-      wireDrag(button, charm, () => addByButton(charm));
+      wireDrag(button, choice, () => selectChoice(choice));
       return button;
     }));
     for (const board of boards) {
       board.replaceChildren();
-      if (board.dataset.itaSide === 'front') addItaTrim(board, true);
+      if (board.dataset.itaSide === 'front') addItaTrim(board);
+      const side = board.dataset.itaSide;
+      for (const [index, spot] of spots[side].entries()) {
+        const target = create('button');
+        target.type = 'button';
+        target.className = 'private-ita-hook';
+        target.dataset.area = spot.label;
+        target.title = `${spot.label} snap point`;
+        target.setAttribute('aria-label', `${spot.label} snap point ${index + 1}`);
+        target.style.left = `${spot.x}%`;
+        target.style.top = `${spot.anchor}%`;
+        target.disabled = occupied(side, spot, selected?.id);
+        target.onclick = () => {
+          place(selected, side, spot);
+          const next = board.querySelectorAll('.private-ita-hook')[index];
+          (next?.disabled ? board.querySelector('.private-ita-hook:not(:disabled)') : next)?.focus({ preventScroll: true });
+        };
+        board.append(target);
+      }
       for (const piece of draft.pieces.filter(p => p.side === board.dataset.itaSide)) {
-        const button = charmButton(piece.charm, 'Remove or drag', 'private-ita-piece');
+        const button = charmButton(piece.charm, 'Select or drag', 'private-ita-piece');
         button.dataset.pin = piece.charm;
         button.style.left = `${piece.x}%`;
         button.style.top = `${piece.y}%`;
-        button.title = `${itaCharms[piece.charm][0]} · drag to move or tap to remove`;
-        wireDrag(button, piece.charm, () => {
-          draft.pieces = draft.pieces.filter(p => p.charm !== piece.charm);
-          change(`${itaCharms[piece.charm][0]} removed.`);
-          render();
-          palette.querySelector('button')?.focus({ preventScroll: true });
-        });
+        button.title = `${itaCharms[piece.charm][0]} · tap to select or drag to move`;
+        wireDrag(button, piece, () => selectChoice(piece));
         board.append(button);
       }
     }
+    selectChoice(selected);
   }
+  removeButton.onclick = () => {
+    if (!selected?.id) return;
+    draft.pieces = draft.pieces.filter(piece => piece.id !== selected.id);
+    change(`${itaCharms[selected.charm][0]} removed.`);
+    selected = null;
+    render();
+  };
   form.oninput = event => {
     if (event.target === bagName) {
       draft.name = bagName.value;
@@ -212,6 +256,7 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
   return () => {
     alive = false;
     form.oninput = form.onsubmit = null;
+    removeButton.onclick = null;
     dragged?.remove();
     palette.replaceChildren();
     boards.forEach(board => board.replaceChildren());

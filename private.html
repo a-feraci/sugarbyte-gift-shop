@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=ita-studio">
+  <link rel="stylesheet" href="private-wishlist.css?v=studio-collections">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=ita-studio" type="module"></script>
+  <script src="private-wishlist.js?v=studio-collections" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -170,16 +170,17 @@
             <button type="submit" class="primary">Share basket</button>
             <a id="private-basket-view" href="private.html?view=basket" hidden>View shared basket</a>
           </div>
+          <p class="private-share-help">Choose which private wishlist gets the finished basket. Buyers on that list can claim its items.</p>
           <p id="private-basket-status" role="status"></p>
         </form>
       </section>
       <section id="private-ita-studio" class="panel private-studio" hidden aria-label="Ita Bag Studio">
         <form>
-          <div class="private-basket-fields">
-            <label>Bag name <input name="bagName" maxlength="70" required></label>
-            <label>Tap to place on <select name="placement">
-              <option value="chain">Front chain</option><option value="front">Front window</option><option value="back">Back window</option>
-            </select></label>
+          <label>Bag name <input name="bagName" maxlength="70" required></label>
+          <p>Choose a charm and tap a <strong>snap dot</strong>, or drag a charm onto a dot. Gold dots hang it on the chain.</p>
+          <div class="private-ita-selection">
+            <p id="private-ita-selected" aria-live="polite"></p>
+            <button type="button" id="private-ita-remove" hidden>Remove selected</button>
           </div>
           <div class="private-ita-boards">
             <figure class="private-bag">
@@ -197,13 +198,13 @@
               </div>
             </figure>
           </div>
-          <p>Drag a charm onto the bag or tap it to place it. Tap a placed charm to remove it.</p>
           <div id="private-ita-catalog" class="private-ita-catalog"></div>
           <div class="private-basket-share">
             <label>Share to <select name="destination" required></select></label>
             <button type="submit" class="primary">Share bag</button>
             <a id="private-ita-view" href="private.html?view=bag" hidden>View shared bag</a>
           </div>
+          <p class="private-share-help">Choose which private wishlist gets the finished bag. Buyers on that list can claim its charms.</p>
           <p role="status"></p>
         </form>
       </section>

@@ -1,5 +1,9 @@
-export const basketThemes = { cozy: 'Snow day cozy', cafe: 'Candy café', spa: 'Soft spa night', craft: 'Pastel craft party' };
+export const basketThemes = {
+  peppermint: 'Pink Peppermint', snowballet: 'Ice Blue Snow Ballet', gingerbread: 'Gingerbread & Cream',
+  cozy: 'Snow day cozy', cafe: 'Candy café', spa: 'Soft spa night', craft: 'Pastel craft party'
+};
 export const basketColors = { pink: 'Pink', lilac: 'Lilac', blue: 'Blue', lemon: 'Lemon', cream: 'Cream' };
+const seasonalColors = { peppermint: ['pink', 'cream'], snowballet: ['blue', 'cream'], gingerbread: ['cream', 'pink'] };
 
 export function basketPicture(items, colors) {
   const art = document.createElement('div');
@@ -9,11 +13,11 @@ export function basketPicture(items, colors) {
   art.setAttribute('aria-hidden', 'true');
   const contents = document.createElement('div');
   contents.className = 'private-basket-keepsakes';
-  for (const [index, item] of items.slice(0, 12).entries()) {
+  for (const [index, item] of items.slice(0, 24).entries()) {
     const charm = document.createElement('span');
     charm.textContent = item.emoji || '🎁';
-    charm.style.left = `${18 + (index % 6) * 13}%`;
-    charm.style.top = `${(index < 6 ? 49 : 38) - Math.sin((index % 6) * .62) * 19}%`;
+    charm.style.left = `${17 + (index % 6) * 12 + (Math.floor(index / 6) % 2) * 5}%`;
+    charm.style.top = `${51 - Math.floor(index / 6) * 9 - Math.sin((index % 6) * .62) * 14}%`;
     charm.style.rotate = `${((index % 4) - 1.5) * 10}deg`;
     contents.append(charm);
   }
@@ -36,7 +40,7 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
   const stock = new Map(catalog.map(item => [item.id, item]));
   const draft = {
     name: typeof saved?.name === 'string' ? saved.name : '',
-    theme: Object.hasOwn(basketThemes, saved?.theme) ? saved.theme : 'cozy',
+    theme: Object.hasOwn(basketThemes, saved?.theme) ? saved.theme : 'peppermint',
     colors: Array.isArray(saved?.colors) ? saved.colors.filter(color => Object.hasOwn(basketColors, color)) : ['pink', 'cream'],
     items: Array.isArray(saved?.items) ? [...new Set(saved.items.filter(id => stock.has(id)))] : [],
     key: typeof saved?.key === 'string' ? saved.key : crypto.randomUUID()
@@ -154,7 +158,13 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
   form.onchange = event => {
     if (event.target === theme || palette.contains(event.target)) {
       draft.theme = theme.value;
-      draft.colors = [...palette.querySelectorAll('input:checked')].map(input => input.value);
+      if (event.target === theme && seasonalColors[theme.value]) {
+        draft.colors = [...seasonalColors[theme.value]];
+        for (const input of palette.querySelectorAll('input')) input.checked = draft.colors.includes(input.value);
+      } else {
+        const checked = [...palette.querySelectorAll('input:checked')].map(input => input.value);
+        draft.colors = [...new Set([...draft.colors.filter(color => checked.includes(color)), ...checked])];
+      }
       changeDraft();
       render();
     }

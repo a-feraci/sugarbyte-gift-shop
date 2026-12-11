@@ -2,8 +2,8 @@ import {
   localWishKey, localDesignKey, uuidPattern, readLocalWishes, assignSourceKeys,
   heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
 } from './private-transfer.js?v=editor-save';
-import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=2';
-import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=1';
+import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=3';
+import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=2';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -447,6 +447,7 @@ function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes)
       if (piece?.side !== side || !Array.isArray(charm) || !Number.isFinite(piece.x) || !Number.isFinite(piece.y)) continue;
       const [label, icon] = charm;
       const pin = element('img', '', 'private-draft-pin');
+      if (draft.bag) pin.classList.add('private-ita-draft-pin');
       pin.src = `assets/lab-${icon}.png`;
       pin.alt = label;
       pin.title = label;
@@ -474,17 +475,34 @@ function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes)
     }
   }
   const pieces = gallery === 'basket' ? basket.items ?? [] : draft.pieces ?? [];
+  const repeats = new Map();
+  for (const item of pieces) {
+    if (item?.source_key) repeats.set(item.source_key, (repeats.get(item.source_key) ?? 0) + 1);
+  }
+  const displayed = new Set();
   const items = element('ul', '', 'private-basket-claim-list');
   for (const item of pieces) {
     const name = item?.name ?? (gallery === 'bag' ? art[item?.charm]?.[0] : null);
     if (typeof name !== 'string') continue;
+    if (item.source_key && displayed.has(item.source_key)) continue;
+    displayed.add(item.source_key);
     const rank = heartRank(item.rank);
     const row = element('li');
     row.append(element('strong', `${item.emoji ? item.emoji + ' ' : ''}${name}${rank ? ` · ${'♥'.repeat(rank)}` : ''}`));
+    const placed = repeats.get(item.source_key);
+    if (placed > 1) row.append(element('p', `Placed ${placed} times in this design`));
     const linked = linkedWishes.get(item.source_key);
     if (linked) {
       const { wish, claim } = linked;
       row.append(element('p', wish.price == null ? 'Price unknown' : `Estimate ${money.format(wish.price)}`));
+      const url = shopURL(wish.product_url);
+      if (url) {
+        const link = element('a', 'View product ↗');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        row.append(link);
+      }
       appendClaimActions(row, wish, claim, current);
     }
     items.append(row);
@@ -633,7 +651,7 @@ async function loadRoom(message = '') {
         client.from('sugarbyte_designs').select('submitted_at,draft').eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
         client.from('sugarbyte_design_ideas').select('title,theme,items')
           .eq('list_id', current.list_id).eq('kind', gallery).order('submitted_at', { ascending: false }),
-        canClaim ? client.from('sugarbyte_wishes').select('id,source_key,name,price,archived').eq('list_id', current.list_id) : { data: [] },
+        canClaim ? client.from('sugarbyte_wishes').select('id,source_key,name,price,product_url,archived').eq('list_id', current.list_id) : { data: [] },
         canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
       ])).map(ok);
       if (version !== loadVersion) return;
