@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict';
 import {
   localWishKey, localDesignKey, readLocalWishes, assignSourceKeys,
-  wishPayload, designPayload, photoBlob, photoPath
+  wishPayload, designPayload, photoBlob, photoPath, isolatedTabAuth
 } from '../../private-transfer.js';
 
 const store = new Map();
 const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+const buyerTab = isolatedTabAuth({ ...storage, removeItem: key => store.delete(key) }, 'buyer-doc');
+const buyerReload = isolatedTabAuth({ ...storage, removeItem: key => store.delete(key) }, 'buyer-next-doc');
+const editorStorage = new Map();
+const editorTab = isolatedTabAuth({
+  getItem: key => editorStorage.get(key) ?? null,
+  setItem: (key, value) => editorStorage.set(key, value),
+  removeItem: key => editorStorage.delete(key)
+}, 'editor-doc');
+buyerTab.storage.setItem(buyerTab.storageKey, 'buyer-session');
+editorTab.storage.setItem(editorTab.storageKey, 'editor-session');
+assert.notEqual(buyerTab.storageKey, editorTab.storageKey);
+assert.notEqual(buyerTab.storageKey, buyerReload.storageKey);
+assert.equal(buyerReload.storage.getItem(buyerReload.storageKey), 'buyer-session');
+buyerReload.storage.removeItem(buyerReload.storageKey);
+assert.equal(buyerTab.storage.getItem(buyerTab.storageKey), null);
+assert.equal(editorTab.storage.getItem(editorTab.storageKey), 'editor-session');
 const original = [{
   id: 1, name: 'Ribbon', category: 'Bows', rank: 4, color: 'pink', price: 12, url: 'https://example.com/ribbon',
   claim: 'Private planner alias', status: 'purchased', got: true, img: 'private data'

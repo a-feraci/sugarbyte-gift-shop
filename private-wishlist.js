@@ -1,7 +1,7 @@
 import {
   localWishKey, localDesignKey, uuidPattern, readLocalWishes, assignSourceKeys,
-  heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath
-} from './private-transfer.js';
+  heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, isolatedTabAuth
+} from './private-transfer.js?v=tab-sessions';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -383,7 +383,7 @@ try {
   } else {
     const sdk = await loadSDK();
     client = sdk.createClient(config.url, config.publishableKey, {
-      auth: { storage: sessionStorage, storageKey: 'sugarbyte-private-session', detectSessionInUrl: true }
+      auth: { ...isolatedTabAuth(sessionStorage), detectSessionInUrl: true }
     });
     client.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION' || session?.user.id !== userId) {

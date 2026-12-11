@@ -3,6 +3,20 @@ export const localDesignKey = 'sugarbyte-design-v1';
 export const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const colors = new Set(['pink', 'lilac', 'blue', 'lemon', 'cream']);
 
+export function isolatedTabAuth(tabStorage, channel = crypto.randomUUID()) {
+  const stableKey = 'sugarbyte-private-session';
+  const storageKey = `${stableKey}-${channel}`;
+  const tabKey = key => key.startsWith(storageKey) ? stableKey + key.slice(storageKey.length) : key;
+  return {
+    storageKey,
+    storage: {
+      getItem: key => tabStorage.getItem(tabKey(key)),
+      setItem: (key, value) => tabStorage.setItem(tabKey(key), value),
+      removeItem: key => tabStorage.removeItem(tabKey(key))
+    }
+  };
+}
+
 export function readLocalWishes(storage, starter) {
   const value = storage.getItem(localWishKey);
   const wishes = value === null ? starter : JSON.parse(value);
