@@ -1,12 +1,17 @@
 import {
   localWishKey, localDesignKey, uuidPattern, readLocalWishes, assignSourceKeys,
-  heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, isolatedTabAuth
-} from './private-transfer.js?v=tab-sessions';
+  heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
+} from './private-transfer.js?v=editor-save';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
 const signin = get('private-signin');
 const share = get('private-share');
+const wishForm = get('private-wish-form');
+const rankControl = get('private-edit-rank');
+const saveStatus = get('private-save-status');
+const designButton = get('private-share-design');
+const designStatus = get('private-design-status');
 const photoBucket = 'sugarbyte-wish-photos';
 const objectURLs = new Set();
 const art = {
@@ -21,6 +26,9 @@ let userId;
 let membership;
 let loadVersion = 0;
 let pendingDesign;
+let editingWish;
+let newWishKey;
+let selectedRank = 0;
 
 function element(tag, text = '', className = '') {
   const node = document.createElement(tag);
@@ -64,9 +72,68 @@ function preparePicker() {
     choices.append(label);
   }
   if (!choices.childElementCount) choices.append(element('p', 'No local wishes in this browser yet.'));
-  const canSendDraft = Boolean(designPayload(localStorage));
-  share.elements.design.disabled = !canSendDraft;
-  if (!canSendDraft) share.elements.design.checked = false;
+}
+
+function availableDesign() {
+  try {
+    return designPayload(localStorage);
+  } catch {
+    return null;
+  }
+}
+
+function updateDesignButton() {
+  if (designButton.dataset.sending) return;
+  const hasDraft = Boolean(availableDesign());
+  designButton.disabled = !hasDraft;
+  if (!hasDraft) designStatus.textContent = 'Save a draft in the Design Lab first.';
+  else if (designStatus.textContent === 'Save a draft in the Design Lab first.') designStatus.textContent = '';
+}
+
+function paintRank() {
+  rankControl.dataset.rank = selectedRank;
+  for (const button of rankControl.children) {
+    const value = Number(button.dataset.rank);
+    button.setAttribute('aria-pressed', String(value === selectedRank));
+    button.firstElementChild.classList.toggle('rank-filled', value <= selectedRank);
+  }
+}
+
+for (let rank = 1; rank <= 4; rank++) {
+  const button = element('button', '', 'rank-button');
+  button.type = 'button';
+  button.dataset.rank = rank;
+  button.setAttribute('aria-label', rank === 1 ? '1 heart' : `${rank} hearts`);
+  const heart = element('span', '', 'pixel-heart');
+  heart.setAttribute('aria-hidden', 'true');
+  button.append(heart);
+  button.addEventListener('click', () => {
+    selectedRank = selectedRank === rank ? 0 : rank;
+    paintRank();
+  });
+  rankControl.append(button);
+}
+paintRank();
+
+function editWish(wish) {
+  editingWish = wish;
+  newWishKey = undefined;
+  wishForm.reset();
+  saveStatus.textContent = '';
+  const controls = wishForm.elements;
+  if (wish) {
+    controls.name.value = wish.name;
+    controls.collection.value = wish.collection;
+    controls.price.value = wish.price ?? '';
+    controls.url.value = wish.product_url ?? '';
+    controls.emoji.value = wish.emoji ?? '';
+    controls.color.value = wish.color ?? '';
+  }
+  selectedRank = heartRank(wish?.heart_rank);
+  paintRank();
+  get('private-editor-title').textContent = wish ? 'Edit wish' : 'Add a wish';
+  get('private-remove-photo').hidden = !wish?.photo_path;
+  get('private-cancel-edit').hidden = !wish;
 }
 
 async function attachPhoto(frame, path, version) {
@@ -141,7 +208,17 @@ function wishCard(wish, claim, current, version) {
     link.rel = 'noopener noreferrer';
     content.append(link);
   }
-  if (current.role !== 'editor') {
+  if (current.role === 'editor') {
+    const edit = element('button', 'Edit wish');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', `Edit ${wish.name}`);
+    edit.addEventListener('click', () => {
+      if (wishForm.querySelector('[type="submit"]').disabled) return;
+      editWish(wish);
+      wishForm.elements.name.focus();
+    });
+    content.append(edit);
+  } else {
     const ownClaim = claim?.buyer_id === userId;
     const actions = element('div', '', 'actions');
     if (wish.archived) content.append(element('p', 'Archived wish'));
@@ -222,18 +299,27 @@ async function loadRoom(message = '') {
       .map(wish => wishCard(wish, claimMap.get(wish.id), current, version));
     get('private-wishes').replaceChildren(...(cards.length ? cards : [element('p', 'No wishes shared yet.')]));
     get('private-designs').replaceChildren(...(designs.length ? designs.map(designCard) : [element('p', 'No designs shared yet.')]));
-    if (current.role === 'editor') preparePicker();
+    if (current.role === 'editor') {
+      updateDesignButton();
+      try {
+        preparePicker();
+      } catch {
+        get('private-picks').replaceChildren(element('p', 'The wishlist on this device could not be opened.'));
+      }
+    }
     status.textContent = message;
   } catch {
     if (version === loadVersion) status.textContent = 'Could not load this wishlist. Try refreshing or sign in again.';
   }
 }
 
-async function setSession(session) {
+async function setSession(session, preferredList) {
+  const keepEditorDraft = Boolean(preferredList && userId === session?.user.id && membership?.role === 'editor');
   userId = session?.user.id;
   const identity = userId;
   membership = undefined;
   clearPrivateContent();
+  if (!keepEditorDraft) editWish();
   get('private-room').hidden = true;
   get('private-signout').hidden = !identity;
   signin.hidden = Boolean(identity);
@@ -253,9 +339,14 @@ async function setSession(session) {
     get('private-list-picker').hidden = lists.length < 2;
     picker.onchange = () => {
       membership = lists.find(entry => entry.list_id === picker.value);
+      editWish();
+      share.reset();
+      designStatus.textContent = '';
       loadRoom();
     };
-    membership = lists[0];
+    membership = lists.find(entry => entry.list_id === preferredList) || lists[0];
+    picker.value = membership.list_id;
+    if (keepEditorDraft && (membership.list_id !== preferredList || membership.role !== 'editor')) editWish();
     get('private-room').hidden = false;
     await loadRoom();
   } catch {
@@ -266,6 +357,10 @@ async function setSession(session) {
 async function uploadPhoto(listId, value) {
   const blob = await photoBlob(value);
   if (!blob) return null;
+  return uploadBlob(listId, blob);
+}
+
+async function uploadBlob(listId, blob) {
   const path = await photoPath(listId, blob);
   const bucket = client.storage.from(photoBucket);
   const result = await bucket.upload(path, blob, { contentType: blob.type, upsert: false });
@@ -277,6 +372,92 @@ async function uploadPhoto(listId, value) {
   return path;
 }
 
+get('private-cancel-edit').addEventListener('click', () => {
+  if (wishForm.querySelector('[type="submit"]').disabled) return;
+  editWish();
+  wishForm.elements.name.focus();
+});
+
+wishForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const current = membership;
+  const button = wishForm.querySelector('[type="submit"]');
+  if (current?.role !== 'editor' || button.disabled) return;
+  const fields = new FormData(wishForm);
+  const name = fields.get('name').trim();
+  const category = fields.get('collection').trim();
+  if (!name || !category) {
+    saveStatus.textContent = 'Enter a wish name and collection.';
+    return;
+  }
+  const url = fields.get('url').trim();
+  if (url && !shopURL(url)) {
+    saveStatus.textContent = 'Use an http or https product link.';
+    return;
+  }
+  const price = fields.get('price');
+  const file = fields.get('photo');
+  const original = editingWish;
+  const wish = {
+    name, category, url, price: price === '' ? null : Number(price),
+    emoji: fields.get('emoji').trim(), color: fields.get('color'), rank: selectedRank,
+    sharedSourceKey: original?.source_key ?? (newWishKey ??= crypto.randomUUID())
+  };
+  let uploaded = fields.has('removePhoto') ? null : original?.photo_path ?? null;
+  button.disabled = true;
+  saveStatus.textContent = 'Saving your wish…';
+  try {
+    if (file?.size) {
+      try {
+        const blob = await resizeWishPhoto(file);
+        if (membership !== current) return;
+        uploaded = await uploadBlob(current.list_id, blob);
+      } catch (error) {
+        if (membership === current) saveStatus.textContent = error instanceof Error
+          ? error.message : 'Could not upload that photo. Try again or save without the photo.';
+        return;
+      }
+    }
+    if (membership !== current) return;
+    ok(await client.rpc('sugarbyte_submit', { target_list: current.list_id, wishes: [wishPayload(wish, uploaded)] }));
+    if (membership !== current) return;
+    editWish();
+    saveStatus.textContent = 'Saved to the shared wishlist.';
+    await loadRoom('Wish saved.');
+  } catch {
+    if (membership === current) saveStatus.textContent = 'Could not save this wish. Check your connection and try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+designButton.addEventListener('click', async () => {
+  const current = membership;
+  const draft = availableDesign();
+  if (current?.role !== 'editor' || !draft || designButton.disabled) return;
+  const serialized = JSON.stringify(draft);
+  if (pendingDesign?.serialized !== serialized || pendingDesign?.list !== current.list_id) {
+    pendingDesign = { list: current.list_id, serialized, key: crypto.randomUUID() };
+  }
+  designButton.dataset.sending = 'true';
+  designButton.disabled = true;
+  designStatus.textContent = 'Sharing your design…';
+  try {
+    ok(await client.rpc('sugarbyte_submit', {
+      target_list: current.list_id, wishes: [], design_key: pendingDesign.key, design_draft: draft
+    }));
+    pendingDesign = undefined;
+    if (membership !== current) return;
+    designStatus.textContent = 'Design shared with the family.';
+    await loadRoom('Design shared.');
+  } catch {
+    if (membership === current) designStatus.textContent = 'Could not share this design. Try again.';
+  } finally {
+    delete designButton.dataset.sending;
+    updateDesignButton();
+  }
+});
+
 share.addEventListener('submit', async event => {
   event.preventDefault();
   const current = membership;
@@ -285,9 +466,8 @@ share.addEventListener('submit', async event => {
   if (button.disabled) return;
   const fields = new FormData(share);
   const selected = new Set(fields.getAll('wish').map(Number));
-  const withDesign = fields.has('design');
-  if (!selected.size && !withDesign) {
-    status.textContent = 'Select wishes or a design draft to send.';
+  if (!selected.size) {
+    status.textContent = 'Select wishes to send.';
     return;
   }
   button.disabled = true;
@@ -296,24 +476,14 @@ share.addEventListener('submit', async event => {
     const wishes = shelf();
     const chosen = wishes.filter(wish => selected.has(wish.id));
     if (chosen.length !== selected.size) throw new Error('Local wishlist changed');
-    const draft = withDesign ? designPayload(localStorage) : null;
-    if (withDesign && !draft) throw new Error('Missing local draft');
     assignSourceKeys(localStorage, wishes, selected);
-    const serialized = JSON.stringify(draft);
-    if (draft && (pendingDesign?.serialized !== serialized || pendingDesign?.list !== current.list_id)) {
-      pendingDesign = { list: current.list_id, serialized, key: crypto.randomUUID() };
-    }
     const payload = [];
     for (const wish of chosen) {
       if (membership !== current) return;
       payload.push(wishPayload(wish, await uploadPhoto(current.list_id, wish.img)));
     }
     if (membership !== current) return;
-    ok(await client.rpc('sugarbyte_submit', {
-      target_list: current.list_id, wishes: payload,
-      design_key: draft ? pendingDesign.key : null, design_draft: draft
-    }));
-    pendingDesign = undefined;
+    ok(await client.rpc('sugarbyte_submit', { target_list: current.list_id, wishes: payload }));
     if (membership !== current) return;
     share.reset();
     await loadRoom('Your selections were shared.');
@@ -353,11 +523,17 @@ get('private-signout').addEventListener('click', async () => {
   }
 });
 get('private-refresh').addEventListener('click', () => {
-  if (userId) setSession({ user: { id: userId } });
+  if (userId) setSession({ user: { id: userId } }, membership?.list_id);
 });
 window.addEventListener('storage', event => {
-  if (membership?.role === 'editor' && (event.key === localWishKey || event.key === localDesignKey)) {
-    preparePicker();
+  if (membership?.role !== 'editor') return;
+  if (event.key === localDesignKey || event.key === null) updateDesignButton();
+  if (event.key === localWishKey || event.key === null) {
+    try {
+      preparePicker();
+    } catch {
+      get('private-picks').replaceChildren(element('p', 'The wishlist on this device could not be opened.'));
+    }
   }
 });
 

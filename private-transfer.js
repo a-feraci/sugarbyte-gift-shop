@@ -101,6 +101,32 @@ export async function photoBlob(value) {
   return response.blob();
 }
 
+export async function resizeWishPhoto(file) {
+  if (!file.type.startsWith('image/') || !file.size || file.size > 20 * 1024 * 1024) {
+    throw new Error('Choose an image up to 20 MB.');
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    try {
+      await image.decode();
+    } catch {
+      throw new Error('This browser could not open that image. Try a JPG, PNG, or WebP.');
+    }
+    const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .82));
+    if (!blob || blob.size > 2097152) throw new Error('That photo is still too large. Try a smaller image.');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function photoPath(listId, blob) {
   const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
   const extension = extensions[blob.type];

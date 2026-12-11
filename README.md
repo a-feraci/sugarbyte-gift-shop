@@ -6,7 +6,9 @@ Wishlist entries and budget still use the `sugarbyte-v1` and `sugarbyte-budget` 
 
 Wish photos are resized in the browser and saved with their emoji, card color, and heart rank. Export a backup to carry these details to another browser or device. Uploaded photos also use part of the browser’s storage allowance.
 
-The Design Lab stores the editable bag layouts and Brrr Basket draft in `sugarbyte-design-v1`. Its separate design file can be downloaded and reopened without replacing the wishlist. See [invite-only wishlist plan](shared-wishlist-plan.md) for the proposed signing-in, sharing, and gift reservation flow.
+The Design Lab stores the editable bag layouts and Brrr Basket draft in `sugarbyte-design-v1`. Its separate design file can be downloaded and reopened without replacing the wishlist.
+
+On the [invite-only wishlist](https://a-feraci.github.io/sugarbyte-gift-shop/private.html), editors can add or edit wishes, photos, and heart ranks. Save wish writes to the selected shared list. Buyers see the latest wishes when they open or refresh it, and gift claims are visible only to buyers and owners. Use Share design to send a snapshot of a Design Lab draft saved in the same browser. See the [invite-only wishlist plan](shared-wishlist-plan.md) for how sharing and gift reservations work.
 
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 

@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css">
+  <link rel="stylesheet" href="private-wishlist.css?v=editor-save">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=tab-sessions" type="module"></script>
+  <script src="private-wishlist.js?v=editor-save" type="module"></script>
 </head>
 <body>
   <header class="masthead">
@@ -33,17 +33,52 @@
         <button type="button" id="private-refresh">Refresh wishlist</button>
       </div>
       <section id="private-editor" class="panel private-editor" aria-labelledby="private-editor-title" hidden>
-        <h3 id="private-editor-title">Send to the private wishlist</h3>
-        <p>Choose what to share from this browser. Wishes keep their photos and current heart ranks.</p>
-        <p><a href="./#wish">Edit wishes and ranks</a> · <a href="./#ideas">Edit bag and basket</a></p>
-        <form id="private-share">
-          <fieldset class="private-picks">
-            <legend>Choose wishes</legend>
-            <div id="private-picks"></div>
+        <h3 id="private-editor-title">Add a wish</h3>
+        <p>Saving updates this shared wishlist.</p>
+        <form id="private-wish-form">
+          <div class="private-wish-fields">
+            <label>Wish name <input name="name" maxlength="200" required></label>
+            <label>Collection <input name="collection" maxlength="100" required></label>
+            <label>Price (optional) <input name="price" type="number" min="0" max="99999999.99" step=".01"></label>
+            <label>Product link (optional) <input name="url" type="url" maxlength="2048"></label>
+            <label>Emoji (optional) <input name="emoji" maxlength="20" placeholder="🎀"></label>
+            <label>Card color <select name="color">
+              <option value="">Surprise me</option>
+              <option value="pink">Candy pink</option>
+              <option value="lilac">Ribbon lilac</option>
+              <option value="blue">Arcade blue</option>
+              <option value="lemon">Lemon star</option>
+              <option value="cream">Vanilla cream</option>
+            </select></label>
+            <label>Photo (optional) <input name="photo" type="file" accept="image/*"></label>
+            <label id="private-remove-photo" class="private-check" hidden><input name="removePhoto" type="checkbox"> Remove current photo</label>
+          </div>
+          <fieldset class="rank-field">
+            <legend>Heart rank</legend>
+            <div id="private-edit-rank" class="rank-row"></div>
           </fieldset>
-          <label class="private-check"><input name="design" type="checkbox"> Include my current bag and basket draft</label>
-          <button type="submit" class="primary">Send selected</button>
+          <div class="actions">
+            <button type="submit" class="primary">Save wish</button>
+            <button id="private-cancel-edit" type="button" hidden>Cancel edit</button>
+          </div>
+          <p id="private-save-status" role="status"></p>
         </form>
+        <details class="private-import">
+          <summary>Bring wishes from this device</summary>
+          <form id="private-share">
+            <fieldset class="private-picks">
+              <legend>Choose wishes</legend>
+              <div id="private-picks"></div>
+            </fieldset>
+            <button type="submit">Send selected wishes</button>
+          </form>
+        </details>
+        <section class="private-design-share" aria-labelledby="private-design-share-title">
+          <h3 id="private-design-share-title">Bag and basket drafts</h3>
+          <p><a href="./#ideas">Open the Design Lab</a>. Drafts stay on this device until you share them.</p>
+          <button id="private-share-design" type="button" disabled>Share design</button>
+          <p id="private-design-status" role="status"></p>
+        </section>
       </section>
       <h3 class="private-heading">Wishes</h3>
       <div id="private-wishes" class="grid"></div>
