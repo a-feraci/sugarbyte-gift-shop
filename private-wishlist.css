@@ -82,6 +82,10 @@
 }
 @media (prefers-reduced-motion: reduce) { .private-glitch-heart { animation: none; } }
 .private-heading { margin-bottom: .55rem; }
+#private-personal-claims { margin-bottom: .65rem; padding: .65rem .8rem; }
+#private-personal-claim-count { font-weight: 750; }
+#private-personal-claim-progress { width: min(100%, 21rem); accent-color: var(--cherry); }
+.private-personal-claim[aria-pressed="true"] { background: var(--lilac); }
 #private-status:not(:empty) { margin-bottom: .9rem; }
 .private-form { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
 .private-form label { flex: 1 1 12rem; }

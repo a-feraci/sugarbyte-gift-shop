@@ -66,6 +66,7 @@ let editorLists = [];
 let unmountStudio;
 let buyerNotices = [];
 let noticeVersion = 0;
+let personalClaims = new Set();
 const studioCollections = new Set(['Brrr Basket Studio', 'Ita Bag Studio']);
 
 function readPreference(key) {
@@ -88,6 +89,36 @@ const startTour = setupPrivateTour({ read: readPreference, save: savePreference 
 const lastListKey = identity => `sugarbyte-private-list:${identity}`;
 const budgetKey = () => `sugarbyte-private-budget:${userId}:${membership.list_id}`;
 const shippingKey = () => `sugarbyte-private-shipping:${userId}:${membership.list_id}`;
+const personalClaimsKey = list => `sugarbyte-private-personal-claims:${userId}:${list.list_id}`;
+const tracksPersonalClaims = list => view === 'wishes' && list.role === 'editor'
+  && list.sugarbyte_lists.title === 'Family Christmas List';
+
+function renderPersonalClaims() {
+  const total = wishRows.length;
+  const marked = wishRows.filter(({ wish }) => personalClaims.has(wish.id)).length;
+  get('private-personal-claim-count').textContent = `${marked} of ${total} wishes marked claimed`;
+  const progress = get('private-personal-claim-progress');
+  progress.max = total || 1;
+  progress.value = marked;
+}
+
+function personalClaimButton(wish, current) {
+  const button = element('button', '♡ Claimed', 'private-personal-claim');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Claimed: ${wish.name}`);
+  button.setAttribute('aria-pressed', String(personalClaims.has(wish.id)));
+  button.addEventListener('click', () => {
+    if (membership !== current) return;
+    if (personalClaims.has(wish.id)) personalClaims.delete(wish.id);
+    else personalClaims.add(wish.id);
+    savePreference(personalClaimsKey(current), JSON.stringify([...personalClaims]));
+    button.setAttribute('aria-pressed', String(personalClaims.has(wish.id)));
+    button.textContent = personalClaims.has(wish.id) ? '✓ Claimed' : '♡ Claimed';
+    renderPersonalClaims();
+  });
+  if (personalClaims.has(wish.id)) button.textContent = '✓ Claimed';
+  return button;
+}
 const chimeKey = 'sugarbyte-private-chimes';
 chimes.checked = readPreference(chimeKey) === 'on';
 chimes.addEventListener('change', () => savePreference(chimeKey, chimes.checked ? 'on' : 'off'));
@@ -248,6 +279,8 @@ function clearPrivateContent() {
   unmountStudio?.();
   unmountStudio = undefined;
   wishRows = [];
+  personalClaims = new Set();
+  get('private-personal-claims').hidden = true;
   get('private-wish-count').textContent = '';
   get('private-budget-balance').textContent = '';
   for (const id of ['private-wishes', 'private-designs', 'private-picks', 'private-checklist', 'private-shopping-totals']) get(id).replaceChildren();
@@ -459,6 +492,7 @@ function wishCard(wish, claim, current, version) {
   } else if (current.role !== 'editor') {
     appendClaimActions(content, wish, claim, current);
   }
+  if (tracksPersonalClaims(current)) content.append(personalClaimButton(wish, current));
   return card;
 }
 
@@ -841,6 +875,15 @@ async function loadRoom(message = '') {
     const [wishes, claims] = (await Promise.all(requests)).map(ok);
     if (version !== loadVersion) return;
     if (canClaim) updateCart(wishes, claims);
+    const showPersonalClaims = tracksPersonalClaims(current);
+    if (showPersonalClaims) {
+      try {
+        const saved = JSON.parse(readPreference(personalClaimsKey(current)));
+        if (Array.isArray(saved)) personalClaims = new Set(saved.filter(id => typeof id === 'string'));
+      } catch {
+        // A malformed saved value starts with no marked wishes.
+      }
+    }
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
     wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
       const claim = claimMap.get(wish.id);
@@ -860,6 +903,10 @@ async function loadRoom(message = '') {
     if (collections.includes(chosenCollection)) collection.value = chosenCollection;
     if (current.role !== 'editor') updateBudget();
     renderWishFilters();
+    if (showPersonalClaims) {
+      renderPersonalClaims();
+      get('private-personal-claims').hidden = false;
+    }
     if (current.role === 'editor') {
       updateDesignButton();
       try {

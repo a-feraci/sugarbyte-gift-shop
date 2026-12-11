@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com https://www.goodsmileus.com https://dasique.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com https://www.goodsmileus.com https://dasique.com https://i.etsystatic.com https://m.media-amazon.com https://tcgplayer-cdn.tcgplayer.com; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=buyer-notices">
+  <link rel="stylesheet" href="private-wishlist.css?v=personal-claims">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=buyer-notices" type="module"></script>
+  <script src="private-wishlist.js?v=personal-claims" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -81,6 +81,11 @@
         <p id="private-budget-hint">No budget set. Enter an amount, then tap Set budget.</p>
       </section>
       <h3 class="private-heading">Wishes</h3>
+      <section id="private-personal-claims" class="panel" aria-label="My claimed wishes" hidden>
+        <p id="private-personal-claim-count" role="status"></p>
+        <progress id="private-personal-claim-progress" aria-label="My claimed wish progress" value="0" max="1"></progress>
+        <p>Your marks are saved on this device. Family gift claims stay a surprise.</p>
+      </section>
       <form id="private-filters" class="panel private-filters" aria-label="Filter wishes">
         <label>Search <input name="search" type="search" placeholder="Search wishes"></label>
         <label>Collection <select name="collection"><option value="">All collections</option></select></label>
