@@ -50,11 +50,15 @@ export function addItaTrim(board) {
   }
 }
 
-export function mountItaStudio({ section, lists, currentList, saved, save, share, onShared }) {
+export function mountItaStudio({ section, lists, currentList, saved, save, share, onShared, editing }) {
   const form = section.querySelector('form');
   const { bagName, destination } = form.elements;
   const status = section.querySelector('[role="status"]');
   const shareButton = form.querySelector('[type="submit"]');
+  const help = section.querySelector('.private-share-help');
+  shareButton.textContent = editing ? 'Save bag changes' : 'Share bag';
+  help.textContent = editing ? 'Your changes update this bag on its original wishlist.'
+    : 'Choose which private wishlist gets the finished bag. Buyers on that list can claim its charms.';
   const viewLink = section.querySelector('#private-ita-view');
   const palette = section.querySelector('#private-ita-catalog');
   const removeButton = section.querySelector('#private-ita-remove');
@@ -73,6 +77,7 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
   bagName.value = draft.name;
   destination.replaceChildren(...lists.map(list => new Option(list.sugarbyte_lists.title, list.list_id)));
   destination.value = lists.some(list => list.list_id === currentList) ? currentList : lists[0].list_id;
+  destination.disabled = Boolean(editing);
   let alive = true;
   let dragged = null;
   let selected = null;
@@ -264,16 +269,18 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
     if (!target) return;
     save(draft);
     shareButton.disabled = true;
-    status.textContent = 'Sharing your bag…';
+    status.textContent = editing ? 'Saving bag changes…' : 'Sharing your bag…';
     try {
       const copyCounts = Object.fromEntries([...new Set(draft.pieces.map(piece => piece.charm))]
         .filter(charm => Object.hasOwn(draft.quantities, charm)).map(charm => [charm, draft.quantities[charm]]));
       if (await share(target.list_id, { ...draft, copyCounts }) === false || !alive) return;
-      status.textContent = `Ita bag shared to ${target.sugarbyte_lists.title}.`;
+      status.textContent = editing ? `Ita bag updated on ${target.sugarbyte_lists.title}.`
+        : `Ita bag shared to ${target.sugarbyte_lists.title}.`;
       viewLink.hidden = false;
       onShared(target.list_id);
-    } catch {
-      if (alive) status.textContent = 'Could not share this bag. Try again.';
+    } catch (error) {
+      if (alive) status.textContent = error.code === '40001' ? 'This bag changed elsewhere. Refresh to load the latest version.'
+        : 'Could not save this bag. Try again.';
     } finally {
       if (alive) shareButton.disabled = false;
     }

@@ -22,6 +22,8 @@ The seasonal basket catalog includes Pink Peppermint, Ice Blue Snow Ballet, and 
 
 Editors can choose requested charm copies separately from placement counts and save heart ranks from wish cards. Shopping totals and budgets use the latest shared quantity for the item on that list. Older designs keep their own requested quantities in the preview. A first-visit Bytebow tour explains the private pages for each role and can be replayed from the menu.
 
+Authors can reopen their shared studio designs on the original wishlist. Saving updates the existing design and preserves any gift claims. A removed studio item disappears from available wishes once no shared design uses it. Adults can still manage any existing claim for it.
+
 The gift planner is at `planner.html`. It is publicly reachable and has no authentication. It stores plans in the current browser profile and does not synchronize across people or devices. Keep personal information and secrets out of the site and planner.
 
 The Candy Glitch homepage features Bytebow and the Sugarbyte storefront, two original generated illustrations. The interface uses CSS pixel hearts and patterns. The earlier SVG arcade charm is still available in `assets/`. The product images are the existing screenshot crops. Prices are initial estimates or screenshot prices. Review third-party image permissions before public publishing.

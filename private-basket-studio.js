@@ -25,7 +25,7 @@ export function basketPicture(items, colors) {
   return art;
 }
 
-export function mountBasketStudio({ section, catalog, lists, currentList, saved, save, share, onShared }) {
+export function mountBasketStudio({ section, catalog, lists, currentList, saved, save, share, onShared, editing }) {
   const form = section.querySelector('form');
   const { basketName, theme, destination } = form.elements;
   const palette = form.querySelector('fieldset');
@@ -37,6 +37,10 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
   const status = section.querySelector('#private-basket-status');
   const viewLink = section.querySelector('#private-basket-view');
   const shareButton = form.querySelector('[type="submit"]');
+  const help = section.querySelector('.private-share-help');
+  shareButton.textContent = editing ? 'Save basket changes' : 'Share basket';
+  help.textContent = editing ? 'Your changes update this basket on its original wishlist.'
+    : 'Choose which private wishlist gets the finished basket. Buyers on that list can claim its items.';
   const stock = new Map(catalog.map(item => [item.id, item]));
   const draft = {
     name: typeof saved?.name === 'string' ? saved.name : '',
@@ -61,6 +65,7 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
   theme.value = draft.theme;
   destination.replaceChildren(...lists.map(list => new Option(list.sugarbyte_lists.title, list.list_id)));
   destination.value = lists.some(list => list.list_id === currentList) ? currentList : lists[0].list_id;
+  destination.disabled = Boolean(editing);
   for (const [key, name] of Object.entries(basketColors)) {
     const label = element('label');
     label.dataset.color = key;
@@ -180,15 +185,17 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
     if (!target) return;
     save(draft);
     shareButton.disabled = true;
-    status.textContent = 'Sharing your basket…';
+    status.textContent = editing ? 'Saving basket changes…' : 'Sharing your basket…';
     try {
       const published = await share(target.list_id, draft);
       if (published === false || !section.isConnected) return;
-      status.textContent = `Basket shared to ${target.sugarbyte_lists.title}.`;
+      status.textContent = editing ? `Basket updated on ${target.sugarbyte_lists.title}.`
+        : `Basket shared to ${target.sugarbyte_lists.title}.`;
       viewLink.hidden = false;
       onShared(target.list_id);
-    } catch {
-      status.textContent = 'Could not share this basket. Try again.';
+    } catch (error) {
+      status.textContent = error.code === '40001' ? 'This basket changed elsewhere. Refresh to load the latest version.'
+        : 'Could not save this basket. Try again.';
     } finally {
       shareButton.disabled = false;
     }
