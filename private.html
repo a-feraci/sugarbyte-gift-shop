@@ -8,14 +8,23 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=basket-studio">
+  <link rel="stylesheet" href="private-wishlist.css?v=ita-studio">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=basket-studio" type="module"></script>
+  <script src="private-wishlist.js?v=ita-studio" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
     <div class="shell masthead-inner">
       <a class="brand private-brand" href="private.html"><span class="pixel-heart" aria-hidden="true"></span><span id="private-list-title">Private wishlist</span></a>
+      <div class="private-header-tools">
+      <details id="private-cart" hidden>
+        <summary aria-label="Shopping bag"><span aria-hidden="true">🛍️</span> <span id="private-cart-total">$0.00</span></summary>
+        <div class="private-menu-panel private-cart-panel">
+          <h2>Your claimed gifts</h2>
+          <ul id="private-cart-items"></ul>
+          <a href="private.html?view=shopping">Check out</a>
+        </div>
+      </details>
       <details id="private-menu">
         <summary aria-label="Wishlist menu"><span aria-hidden="true">☰</span> Menu</summary>
         <nav class="private-menu-panel" aria-label="Private wishlist">
@@ -24,12 +33,14 @@
           <a href="private.html?view=bag">Ita bag ideas</a>
           <a href="private.html?view=basket">Brrr basket ideas</a>
           <a id="private-studio-link" href="private.html?view=studio" hidden>Brrr Basket Studio</a>
+          <a id="private-ita-link" href="private.html?view=ita" hidden>Ita Bag Studio</a>
           <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
           <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
           <button id="private-signout" type="button" hidden>Sign out</button>
         </nav>
       </details>
+      </div>
     </div>
   </header>
   <main class="shell private-shell">
@@ -131,19 +142,6 @@
       <p id="private-wish-count" role="status"></p>
       <div id="private-wishes" class="grid"></div>
       </div>
-      <section id="private-design-view" hidden>
-        <a id="private-open-studio" class="private-studio-link" href="private.html?view=studio" hidden>Build a Brrr basket ♡</a>
-        <form id="private-idea-form" class="panel private-idea-form" hidden>
-          <h2>Suggest a design</h2>
-          <label>Idea name <input name="title" required maxlength="80"></label>
-          <label>Theme and colors <input name="theme" maxlength="100"></label>
-          <label>Suggested items or layout <textarea name="items" required maxlength="800" rows="4"></textarea></label>
-          <p>Everyone on this wishlist can see the idea. Keep surprise plans in your shopping checklist.</p>
-          <button type="submit" class="primary">Share idea</button>
-          <p id="private-idea-status" role="status"></p>
-        </form>
-        <div id="private-designs" class="grid"></div>
-      </section>
       <section id="private-studio" class="panel private-studio" hidden aria-label="Brrr Basket Studio">
         <form id="private-basket-form">
           <div class="private-basket-fields">
@@ -161,6 +159,7 @@
             <div>
               <h2>Your basket</h2>
               <div id="private-basket-drop" class="private-basket-drop">
+                <div id="private-basket-picture"></div>
                 <ul id="private-basket-items"></ul>
                 <p id="private-basket-empty">Drop an item here or tap its Add button.</p>
               </div>
@@ -173,6 +172,56 @@
           </div>
           <p id="private-basket-status" role="status"></p>
         </form>
+      </section>
+      <section id="private-ita-studio" class="panel private-studio" hidden aria-label="Ita Bag Studio">
+        <form>
+          <div class="private-basket-fields">
+            <label>Bag name <input name="bagName" maxlength="70" required></label>
+            <label>Tap to place on <select name="placement">
+              <option value="chain">Front chain</option><option value="front">Front window</option><option value="back">Back window</option>
+            </select></label>
+          </div>
+          <div class="private-ita-boards">
+            <figure class="private-bag">
+              <figcaption>Front · four reserved corners</figcaption>
+              <div class="lab-bag">
+                <img src="assets/lab-bag-front.svg" alt="" width="640" height="440">
+                <div class="lab-board bag-front" data-ita-side="front" aria-label="Bag front"></div>
+              </div>
+            </figure>
+            <figure class="private-bag">
+              <figcaption>Back · heart window</figcaption>
+              <div class="lab-bag">
+                <img src="assets/lab-bag-back.svg" alt="" width="640" height="440">
+                <div class="lab-board bag-back" data-ita-side="back" aria-label="Bag back"></div>
+              </div>
+            </figure>
+          </div>
+          <p>Drag a charm onto the bag or tap it to place it. Tap a placed charm to remove it.</p>
+          <div id="private-ita-catalog" class="private-ita-catalog"></div>
+          <div class="private-basket-share">
+            <label>Share to <select name="destination" required></select></label>
+            <button type="submit" class="primary">Share bag</button>
+            <a id="private-ita-view" href="private.html?view=bag" hidden>View shared bag</a>
+          </div>
+          <p role="status"></p>
+        </form>
+      </section>
+      <section id="private-design-view" hidden>
+        <a id="private-open-studio" class="private-studio-link" href="private.html?view=studio" hidden>Open studio ♡</a>
+        <h2 class="private-heading">Shared designs</h2>
+        <div id="private-designs" class="grid"></div>
+        <details id="private-idea-panel" class="panel private-idea-panel" hidden>
+          <summary>Suggest an idea</summary>
+          <form id="private-idea-form" class="private-idea-form">
+            <label>Idea name <input name="title" required maxlength="80"></label>
+            <label>Theme and colors <input name="theme" maxlength="100"></label>
+            <label>Suggested items or layout <textarea name="items" required maxlength="800" rows="3"></textarea></label>
+            <p>Everyone on this wishlist can see the idea.</p>
+            <button type="submit" class="primary">Share idea</button>
+            <p id="private-idea-status" role="status"></p>
+          </form>
+        </details>
       </section>
       <section id="private-shopping-view" hidden>
         <div class="panel private-shopping-panel">

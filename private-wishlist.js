@@ -2,7 +2,8 @@ import {
   localWishKey, localDesignKey, uuidPattern, readLocalWishes, assignSourceKeys,
   heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
 } from './private-transfer.js?v=editor-save';
-import { basketThemes, basketColors, mountBasketStudio } from './private-basket-studio.js?v=1';
+import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=2';
+import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=1';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -18,14 +19,17 @@ const budgetForm = get('private-budget-form');
 const showAll = get('private-show-all');
 const chimes = get('private-chimes');
 const menu = get('private-menu');
+const cart = get('private-cart');
 const ideaForm = get('private-idea-form');
 const shipping = get('private-shipping');
 const shippingTax = get('private-shipping-tax');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const viewNames = new Map([['bag', 'Ita bag ideas'], ['basket', 'Brrr basket ideas'], ['shopping', 'Shopping checklist'], ['studio', 'Brrr Basket Studio']]);
+const viewNames = new Map([['bag', 'Ita bag ideas'], ['basket', 'Brrr basket ideas'], ['shopping', 'Shopping checklist'],
+  ['studio', 'Brrr Basket Studio'], ['ita', 'Ita Bag Studio']]);
 const requestedView = new URL(location.href).searchParams.get('view');
 const view = viewNames.has(requestedView) ? requestedView : 'wishes';
-const designView = view === 'bag' || view === 'basket';
+const gallery = view === 'studio' ? 'basket' : view === 'ita' ? 'bag' : view;
+const designView = gallery === 'bag' || gallery === 'basket';
 get('private-page-title').textContent = viewNames.get(view) ?? 'Private wishlist';
 for (const link of menu.querySelectorAll('a')) {
   if ((new URL(link.href).searchParams.get('view') ?? 'wishes') === view) link.setAttribute('aria-current', 'page');
@@ -55,7 +59,7 @@ let cheerTimer;
 let audioContext;
 let editorLists = [];
 let unmountStudio;
-const studioCollection = 'Brrr Basket Studio';
+const studioCollections = new Set(['Brrr Basket Studio', 'Ita Bag Studio']);
 
 function readPreference(key) {
   try {
@@ -80,15 +84,17 @@ const chimeKey = 'sugarbyte-private-chimes';
 chimes.checked = readPreference(chimeKey) === 'on';
 chimes.addEventListener('change', () => savePreference(chimeKey, chimes.checked ? 'on' : 'off'));
 
-document.addEventListener('click', event => {
-  if (menu.open && !menu.contains(event.target)) menu.open = false;
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu.open) {
-    menu.open = false;
-    menu.querySelector('summary').focus();
-  }
-});
+for (const details of [menu, cart]) {
+  document.addEventListener('click', event => {
+    if (details.open && !details.contains(event.target)) details.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && details.open) {
+      details.open = false;
+      details.querySelector('summary').focus();
+    }
+  });
+}
 
 function prepareChime() {
   const Audio = window.AudioContext || window.webkitAudioContext;
@@ -181,7 +187,10 @@ function configureList() {
   get('private-budget').hidden = !canClaim;
   get('private-claim-filter').hidden = !canClaim;
   get('private-checklist-link').hidden = !canClaim;
-  get('private-idea-form').hidden = !(canClaim && designView);
+  get('private-idea-panel').hidden = !(canClaim && designView);
+  get('private-idea-panel').open = false;
+  cart.open = false;
+  cart.hidden = true;
   ideaForm.reset();
   get('private-idea-status').textContent = '';
   pendingIdea = undefined;
@@ -373,8 +382,9 @@ function wishCard(wish, claim, current, version) {
   rankRow.setAttribute('aria-label', rank ? `Rank: ${rank} out of 4 hearts` : 'Unranked');
   for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
   content.append(rankRow, element('p', wish.collection));
-  if (wish.price != null && (current.role !== 'editor' || wish.collection !== studioCollection)) {
-    const prefix = wish.collection === studioCollection ? 'Estimate ' : '';
+  const fromStudio = studioCollections.has(wish.collection);
+  if (wish.price != null && (current.role !== 'editor' || !fromStudio)) {
+    const prefix = fromStudio ? 'Estimate ' : '';
     content.append(element('p', prefix + money.format(wish.price), 'price'));
   }
   else if (current.role !== 'editor') content.append(element('p', 'Price unknown'));
@@ -386,7 +396,7 @@ function wishCard(wish, claim, current, version) {
     link.rel = 'noopener noreferrer';
     content.append(link);
   }
-  if (current.role === 'editor' && wish.collection !== studioCollection) {
+  if (current.role === 'editor' && !fromStudio) {
     const edit = element('button', 'Edit wish');
     edit.type = 'button';
     edit.setAttribute('aria-label', `Edit ${wish.name}`);
@@ -419,8 +429,9 @@ function appendClaimActions(content, wish, claim, current) {
 
 function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes) {
   const card = element('article', '', 'panel private-design');
-  card.append(element('h4', new Date(submittedAt).toLocaleDateString()));
-  for (const side of view === 'bag' ? ['front', 'back'] : []) {
+  const name = gallery === 'bag' ? draft.bag?.name || 'Ita bag' : draft.basket?.name || 'Brrr Basket';
+  card.append(element('h3', name), element('p', new Date(submittedAt).toLocaleDateString()));
+  for (const side of gallery === 'bag' ? ['front', 'back'] : []) {
     const figure = element('figure', '', 'private-bag');
     figure.append(element('figcaption', side === 'front' ? 'Bag front' : 'Bag back'));
     const bag = element('div', '', 'lab-bag');
@@ -430,10 +441,11 @@ function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes)
     base.width = 640;
     base.height = 440;
     const board = element('div', '', `lab-board bag-${side}`);
+    if (side === 'front' && draft.bag) addItaTrim(board);
     for (const piece of draft.pieces ?? []) {
-      if (piece?.side !== side || !Object.hasOwn(art, piece.charm)
-        || !Number.isFinite(piece.x) || !Number.isFinite(piece.y)) continue;
-      const [label, icon] = art[piece.charm];
+      const charm = draft.bag ? itaCharms[piece?.charm] : art[piece?.charm];
+      if (piece?.side !== side || !Array.isArray(charm) || !Number.isFinite(piece.x) || !Number.isFinite(piece.y)) continue;
+      const [label, icon] = charm;
       const pin = element('img', '', 'private-draft-pin');
       pin.src = `assets/lab-${icon}.png`;
       pin.alt = label;
@@ -447,8 +459,8 @@ function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes)
     card.append(figure);
   }
   const basket = draft.basket;
-  if (view === 'basket') {
-    card.append(element('h4', basket.name || 'Brrr Basket'));
+  if (gallery === 'basket') {
+    card.append(basketPicture(basket.items ?? [], basket.colors));
     if (Object.hasOwn(basketThemes, basket.theme)) card.append(element('p', basketThemes[basket.theme]));
     if (Array.isArray(basket.colors)) {
       const swatches = element('div', '', 'private-basket-swatches');
@@ -460,22 +472,24 @@ function designCard({ draft, submitted_at: submittedAt }, current, linkedWishes)
       }
       card.append(swatches);
     }
-    const items = element('ul', '', 'private-basket-claim-list');
-    for (const item of basket.items ?? []) {
-      if (typeof item?.name !== 'string') continue;
-      const rank = heartRank(item.rank);
-      const row = element('li');
-      row.append(element('strong', `${item.emoji ? item.emoji + ' ' : ''}${item.name}${rank ? ` · ${'♥'.repeat(rank)}` : ''}`));
-      const linked = linkedWishes.get(item.source_key);
-      if (linked) {
-        const { wish, claim } = linked;
-        row.append(element('p', wish.price == null ? 'Price unknown' : `Estimate ${money.format(wish.price)}`));
-        appendClaimActions(row, wish, claim, current);
-      }
-      items.append(row);
-    }
-    card.append(items);
   }
+  const pieces = gallery === 'basket' ? basket.items ?? [] : draft.pieces ?? [];
+  const items = element('ul', '', 'private-basket-claim-list');
+  for (const item of pieces) {
+    const name = item?.name ?? (gallery === 'bag' ? art[item?.charm]?.[0] : null);
+    if (typeof name !== 'string') continue;
+    const rank = heartRank(item.rank);
+    const row = element('li');
+    row.append(element('strong', `${item.emoji ? item.emoji + ' ' : ''}${name}${rank ? ` · ${'♥'.repeat(rank)}` : ''}`));
+    const linked = linkedWishes.get(item.source_key);
+    if (linked) {
+      const { wish, claim } = linked;
+      row.append(element('p', wish.price == null ? 'Price unknown' : `Estimate ${money.format(wish.price)}`));
+      appendClaimActions(row, wish, claim, current);
+    }
+    items.append(row);
+  }
+  if (items.childElementCount) card.append(items);
   return card;
 }
 
@@ -489,6 +503,22 @@ function ideaCard(idea) {
 
 function ownGifts() {
   return wishRows.filter(row => row.claim?.buyer_id === userId);
+}
+
+function updateCart(wishes, claims) {
+  const mine = new Map(claims.filter(claim => claim.buyer_id === userId).map(claim => [claim.wish_id, claim]));
+  const gifts = wishes.filter(wish => mine.has(wish.id));
+  const subtotal = gifts.reduce((sum, wish) => sum + (priceInCents(wish.price) ?? 0), 0);
+  const formatted = money.format(subtotal / 100);
+  get('private-cart-total').textContent = formatted;
+  cart.querySelector('summary').setAttribute('aria-label', `Shopping bag, ${formatted} in claimed gifts`);
+  const items = gifts.map(wish => {
+    const price = wish.price == null ? 'Price unknown' : money.format(wish.price);
+    const state = mine.get(wish.id).status === 'purchased' ? ' · Purchased' : '';
+    return element('li', `${wish.name} · ${price}${state}`);
+  });
+  get('private-cart-items').replaceChildren(...(items.length ? items : [element('li', 'No gifts claimed yet.')]));
+  cart.hidden = false;
 }
 
 function renderShoppingTotals() {
@@ -554,7 +584,10 @@ async function loadRoom(message = '') {
   get('private-design-view').hidden = !designView;
   get('private-shopping-view').hidden = view !== 'shopping' || !canClaim;
   get('private-studio').hidden = true;
-  get('private-open-studio').hidden = view !== 'basket' || !editorLists.length;
+  get('private-ita-studio').hidden = true;
+  const studioLink = get('private-open-studio');
+  studioLink.hidden = !['bag', 'basket'].includes(view) || !editorLists.length;
+  studioLink.href = gallery === 'bag' ? 'private.html?view=ita' : 'private.html?view=studio';
   get('private-list-title').textContent = current.sugarbyte_lists.title;
   if (view === 'shopping' && !canClaim) {
     status.textContent = 'The shopping checklist is available to buyers on this wishlist.';
@@ -562,50 +595,52 @@ async function loadRoom(message = '') {
   }
   status.textContent = 'Loading…';
   try {
-    if (view === 'studio') {
-      if (!editorLists.length) {
-        status.textContent = 'The studio is available to wishlist editors.';
-        return;
-      }
-      const catalog = ok(await client.from('sugarbyte_basket_catalog').select('id,name,emoji,themes,colors').order('name'));
+    if ((view === 'studio' || view === 'ita') && editorLists.length) {
+      const isIta = view === 'ita';
+      const catalog = isIta ? [] : ok(await client.from('sugarbyte_basket_catalog').select('id,name,emoji,themes,colors').order('name'));
       if (version !== loadVersion) return;
-      const draftKey = `sugarbyte-studio-draft:${userId}`;
+      const draftKey = isIta ? `sugarbyte-ita-draft:${userId}` : `sugarbyte-studio-draft:${userId}`;
       let saved;
       try { saved = JSON.parse(readPreference(draftKey)); } catch { /* Start a fresh draft. */ }
-      const section = get('private-studio');
-      unmountStudio = mountBasketStudio({
+      const section = get(isIta ? 'private-ita-studio' : 'private-studio');
+      const mount = isIta ? mountItaStudio : mountBasketStudio;
+      unmountStudio = mount({
         section, catalog, lists: editorLists, currentList: current.list_id, saved,
         save: draft => savePreference(draftKey, JSON.stringify(draft)),
         async share(target, draft) {
           prepareChime();
-          ok(await client.rpc('sugarbyte_share_basket', {
+          if (isIta) {
+            ok(await client.rpc('sugarbyte_share_ita_bag', {
+              target_list: target, design_key: draft.key, bag_name: draft.name, placements: draft.pieces
+            }));
+          } else {
+            ok(await client.rpc('sugarbyte_share_basket', {
             target_list: target, design_key: draft.key, basket_name: draft.name,
             theme_key: draft.theme, palette: draft.colors, item_keys: draft.items
-          }));
+            }));
+          }
           return version === loadVersion;
         },
         onShared(target) {
           savePreference(lastListKey(userId), target);
-          cheer('Basket shared! ♡');
+          cheer(isIta ? 'Ita bag shared! ♡' : 'Basket shared! ♡');
         }
       });
       section.hidden = false;
-      status.textContent = message;
-      return;
     }
     if (designView) {
-      const showClaims = view === 'basket' && canClaim;
       const [designs, ideas, wishes, claims] = (await Promise.all([
         client.from('sugarbyte_designs').select('submitted_at,draft').eq('list_id', current.list_id).order('submitted_at', { ascending: false }),
         client.from('sugarbyte_design_ideas').select('title,theme,items')
-          .eq('list_id', current.list_id).eq('kind', view).order('submitted_at', { ascending: false }),
-        showClaims ? client.from('sugarbyte_wishes').select('id,source_key,price,archived').eq('list_id', current.list_id) : { data: [] },
-        showClaims ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
+          .eq('list_id', current.list_id).eq('kind', gallery).order('submitted_at', { ascending: false }),
+        canClaim ? client.from('sugarbyte_wishes').select('id,source_key,name,price,archived').eq('list_id', current.list_id) : { data: [] },
+        canClaim ? client.from('sugarbyte_claims').select('wish_id,buyer_id,status').eq('list_id', current.list_id) : { data: [] }
       ])).map(ok);
       if (version !== loadVersion) return;
+      if (canClaim) updateCart(wishes, claims);
       const claimed = new Map(claims.map(claim => [claim.wish_id, claim]));
       const linked = new Map(wishes.map(wish => [wish.source_key, { wish, claim: claimed.get(wish.id) }]));
-      const cards = designs.filter(({ draft }) => view === 'bag' ? draft.pieces?.length
+      const cards = designs.filter(({ draft }) => gallery === 'bag' ? draft.pieces?.length
         : draft.basket?.name || draft.basket?.items?.length).map(design => designCard(design, current, linked));
       cards.push(...ideas.map(ideaCard));
       get('private-designs').replaceChildren(...(cards.length ? cards : [element('p', 'No ideas shared yet.')]));
@@ -618,6 +653,7 @@ async function loadRoom(message = '') {
     ];
     const [wishes, claims] = (await Promise.all(requests)).map(ok);
     if (version !== loadVersion) return;
+    if (canClaim) updateCart(wishes, claims);
     const claimMap = new Map(claims.map(claim => [claim.wish_id, claim]));
     wishRows = wishes.filter(wish => !wish.archived || claimMap.has(wish.id)).map(wish => {
       const claim = claimMap.get(wish.id);
@@ -666,6 +702,9 @@ async function setSession(session, preferredList) {
   get('private-list-picker').hidden = true;
   get('private-checklist-link').hidden = true;
   get('private-studio-link').hidden = true;
+  get('private-ita-link').hidden = true;
+  cart.hidden = true;
+  cart.open = false;
   get('private-list-title').textContent = 'Private wishlist';
   signin.hidden = Boolean(identity);
   status.textContent = identity ? 'Checking your invitation…' : 'Sign in with the email on your invitation.';
@@ -683,6 +722,7 @@ async function setSession(session, preferredList) {
     const picker = get('private-list');
     editorLists = lists.filter(entry => entry.role === 'editor');
     get('private-studio-link').hidden = !editorLists.length;
+    get('private-ita-link').hidden = !editorLists.length;
     picker.replaceChildren(...lists.map(entry => new Option(entry.sugarbyte_lists.title, entry.list_id)));
     get('private-list-picker').hidden = lists.length < 2;
     picker.onchange = () => {
@@ -831,7 +871,7 @@ ideaForm.addEventListener('submit', async event => {
     message.textContent = 'Enter a name and some ideas to share.';
     return;
   }
-  const draft = { list_id: current.list_id, kind: view, title, theme, items };
+  const draft = { list_id: current.list_id, kind: gallery, title, theme, items };
   const serialized = JSON.stringify(draft);
   if (pendingIdea?.serialized !== serialized) pendingIdea = { serialized, id: crypto.randomUUID() };
   const attempt = pendingIdea;

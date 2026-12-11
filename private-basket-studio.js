@@ -1,6 +1,26 @@
 export const basketThemes = { cozy: 'Snow day cozy', cafe: 'Candy café', spa: 'Soft spa night', craft: 'Pastel craft party' };
 export const basketColors = { pink: 'Pink', lilac: 'Lilac', blue: 'Blue', lemon: 'Lemon', cream: 'Cream' };
 
+export function basketPicture(items, colors) {
+  const art = document.createElement('div');
+  art.className = 'private-basket-picture';
+  art.dataset.color = colors?.[0] ?? 'cream';
+  art.dataset.trim = colors?.[1] ?? colors?.[0] ?? 'cream';
+  art.setAttribute('aria-hidden', 'true');
+  const contents = document.createElement('div');
+  contents.className = 'private-basket-keepsakes';
+  for (const [index, item] of items.slice(0, 12).entries()) {
+    const charm = document.createElement('span');
+    charm.textContent = item.emoji || '🎁';
+    charm.style.left = `${18 + (index % 6) * 13}%`;
+    charm.style.top = `${(index < 6 ? 49 : 38) - Math.sin((index % 6) * .62) * 19}%`;
+    charm.style.rotate = `${((index % 4) - 1.5) * 10}deg`;
+    contents.append(charm);
+  }
+  art.append(contents);
+  return art;
+}
+
 export function mountBasketStudio({ section, catalog, lists, currentList, saved, save, share, onShared }) {
   const form = section.querySelector('form');
   const { basketName, theme, destination } = form.elements;
@@ -9,6 +29,7 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
   const items = section.querySelector('#private-basket-items');
   const drop = section.querySelector('#private-basket-drop');
   const empty = section.querySelector('#private-basket-empty');
+  const picture = section.querySelector('#private-basket-picture');
   const status = section.querySelector('#private-basket-status');
   const viewLink = section.querySelector('#private-basket-view');
   const shareButton = form.querySelector('[type="submit"]');
@@ -92,6 +113,7 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
 
   function render() {
     drop.dataset.color = draft.colors[0] ?? 'cream';
+    picture.replaceChildren(basketPicture(draft.items.map(id => stock.get(id)), draft.colors));
     const matching = catalog.filter(item => item.themes.includes(draft.theme)
       && (!draft.colors.length || item.colors.some(color => draft.colors.includes(color)))
       && !draft.items.includes(item.id));
@@ -167,6 +189,7 @@ export function mountBasketStudio({ section, catalog, lists, currentList, saved,
     palette.querySelectorAll('label').forEach(label => label.remove());
     choices.replaceChildren();
     items.replaceChildren();
+    picture.replaceChildren();
     section.querySelector('.private-basket-drag')?.remove();
     status.textContent = '';
     viewLink.hidden = true;
