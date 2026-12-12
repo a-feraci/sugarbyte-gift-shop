@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com https://www.goodsmileus.com https://dasique.com https://i.etsystatic.com https://m.media-amazon.com https://tcgplayer-cdn.tcgplayer.com https://i.ebayimg.com https://i5.walmartimages.com https://images.meccha-japan.com; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=display-shelf">
+  <link rel="stylesheet" href="private-wishlist.css?v=shopping-tools">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=purchases" type="module"></script>
+  <script src="private-wishlist.js?v=shopping-tools" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -26,7 +26,7 @@
             <button id="private-notice-read" type="button">Mark shown updates read</button>
             <p id="private-notice-status" role="status"></p>
           </section>
-          <h2>Your claimed gifts</h2>
+          <h2>Your claimed gifts still to buy</h2>
           <ul id="private-cart-items"></ul>
           <div class="actions">
             <a href="private.html?view=shopping">Check out</a>
@@ -47,6 +47,8 @@
           <a id="private-ita-link" href="private.html?view=ita" hidden>Ita Bag Studio</a>
           <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
           <a id="private-purchases-link" href="private.html?view=purchases" hidden>My purchases</a>
+          <a id="private-watch-link" href="private.html?view=watch" hidden>Product watchlist</a>
+          <a id="private-owner-link" href="private.html?view=owner" hidden>Owner dashboard</a>
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
           <button type="button" id="private-tour-open" hidden>Bytebow’s quick tour</button>
           <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
@@ -270,6 +272,8 @@
           </div>
         </div>
       </section>
+      <section id="private-owner-view" class="private-shopping-tools" aria-label="Owner dashboard" hidden></section>
+      <section id="private-watch-view" class="private-shopping-tools" aria-label="Product watchlist" hidden></section>
       <section id="private-purchases-view" class="panel" aria-label="My purchases" hidden>
         <div id="private-purchases"></div>
         <a href="private.html?view=shopping">Back to shopping checklist</a>

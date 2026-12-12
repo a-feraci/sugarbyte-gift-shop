@@ -341,3 +341,12 @@
   #private-menu summary { font-size: .8rem; }
   #private-cart summary { font-size: .8rem; }
 }
+
+.private-shopping-tools:not([hidden]) { display: grid; gap: 1rem; }
+.private-shopping-tools .panel { min-width: 0; }
+.private-shopping-tools label { display: grid; gap: .25rem; }
+.private-shopping-tools input, .private-shopping-tools select { width: 100%; min-width: 0; }
+.private-shopping-tools label + button { margin-top: .5rem; }
+.private-watch-form { display: grid; gap: .65rem; }
+.private-watch-form > :is(h2, p) { margin: 0; }
+.private-watch-form > button { justify-self: start; }
