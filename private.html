@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="private-wishlist.css?v=display-shelf">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=display-shelf" type="module"></script>
+  <script src="private-wishlist.js?v=purchases" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -28,7 +28,10 @@
           </section>
           <h2>Your claimed gifts</h2>
           <ul id="private-cart-items"></ul>
-          <a href="private.html?view=shopping">Check out</a>
+          <div class="actions">
+            <a href="private.html?view=shopping">Check out</a>
+            <a href="private.html?view=purchases">My purchases</a>
+          </div>
         </div>
       </details>
       <details id="private-menu">
@@ -43,6 +46,7 @@
           <a id="private-studio-link" href="private.html?view=studio" hidden>Brrr Basket Studio</a>
           <a id="private-ita-link" href="private.html?view=ita" hidden>Ita Bag Studio</a>
           <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
+          <a id="private-purchases-link" href="private.html?view=purchases" hidden>My purchases</a>
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
           <button type="button" id="private-tour-open" hidden>Bytebow’s quick tour</button>
           <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
@@ -265,6 +269,10 @@
             <p>Uses Maryland’s standard 6% sales tax. Separately stated delivery is excluded unless you mark it taxable. Actual checkout totals may vary. <a href="https://www.marylandtaxes.gov/forms/Business_Tax_Tips/bustip8.pdf">Maryland tax guidance</a></p>
           </div>
         </div>
+      </section>
+      <section id="private-purchases-view" class="panel" aria-label="My purchases" hidden>
+        <div id="private-purchases"></div>
+        <a href="private.html?view=shopping">Back to shopping checklist</a>
       </section>
     </section>
   </main>

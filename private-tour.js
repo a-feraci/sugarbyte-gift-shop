@@ -10,7 +10,7 @@ const tours = {
     ['Your invitation is your account', 'Use the exact email Alexa invited. There’s no password or form to create an account. Every fresh sign-in link brings back your gift claims and purchases. On a shared device, check the signed-in email under Menu and choose Sign out / Switch account before using your own email.'],
     ['Set a gift budget', 'Type an amount and tap Set budget. The wishlist shows gifts that fit what’s left. Show all lets you browse every price again.'],
     ['Claim a gift', 'Claim a wish or an item from a shared bag or basket. The shopping bag updates when you claim it. A charm’s total includes all the requested copies. Gift claims stay hidden from the editor.'],
-    ['Open your shopping bag', 'Tap the bag by Menu, then Check out for product links, your checklist, and shipping and Maryland tax estimates. Mark a gift purchased after you buy it.']
+    ['Open your shopping bag', 'Tap the bag by Menu, then Check out for product links and estimates. Mark a gift purchased to move it to My purchases and free up that amount in your shopping budget.']
   ]
 };
 
