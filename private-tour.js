@@ -7,6 +7,7 @@ const tours = {
   ],
   buyer: [
     ['Welcome, gift shoppers! ♡', 'Use Menu → Switch wishlist to choose a list. Search, filter by collection, or use the hearts to see the most wanted gifts.'],
+    ['Your invitation is your account', 'Use the exact email Alexa invited. There’s no password or form to create an account. Every fresh sign-in link brings back your gift claims and purchases. On a shared device, check the signed-in email under Menu and choose Sign out / Switch account before using your own email.'],
     ['Set a gift budget', 'Type an amount and tap Set budget. The wishlist shows gifts that fit what’s left. Show all lets you browse every price again.'],
     ['Claim a gift', 'Claim a wish or an item from a shared bag or basket. The shopping bag updates when you claim it. A charm’s total includes all the requested copies. Gift claims stay hidden from the editor.'],
     ['Open your shopping bag', 'Tap the bag by Menu, then Check out for product links, your checklist, and shipping and Maryland tax estimates. Mark a gift purchased after you buy it.']
@@ -31,6 +32,12 @@ export function setupPrivateTour({ read, save }) {
     stepLabel.textContent = `Bytebow’s tour · ${step + 1} of ${pages.length}`;
     title.textContent = heading;
     copy.textContent = description;
+    if (role === 'buyer' && step === 1) {
+      const link = document.createElement('a');
+      link.href = 'private.html';
+      link.textContent = 'Open the Sugarbyte sign-in page';
+      copy.append(document.createElement('br'), link);
+    }
     back.hidden = step === 0;
     next.textContent = step === pages.length - 1 ? 'Done ♡' : 'Next';
     title.focus();
@@ -58,7 +65,7 @@ export function setupPrivateTour({ read, save }) {
       return;
     }
     role = membershipRole === 'editor' ? 'editor' : 'buyer';
-    const key = `sugarbyte-tour:${identity}:${role}`;
+    const key = `sugarbyte-tour:${identity}:${role}${role === 'buyer' ? ':family-sign-in' : ''}`;
     if (!read(key)) {
       save(key, 'seen');
       open();

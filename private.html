@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com https://www.goodsmileus.com https://dasique.com https://i.etsystatic.com https://m.media-amazon.com https://tcgplayer-cdn.tcgplayer.com https://i.ebayimg.com https://i5.walmartimages.com; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=compact-ita-labels">
+  <link rel="stylesheet" href="private-wishlist.css?v=display-shelf">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=received-wishes" type="module"></script>
+  <script src="private-wishlist.js?v=display-shelf" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -35,7 +35,9 @@
         <summary aria-label="Wishlist menu"><span aria-hidden="true">☰</span> Menu</summary>
         <nav class="private-menu-panel" aria-label="Private wishlist">
           <label id="private-list-picker" hidden>Switch wishlist <select id="private-list"></select></label>
+          <p id="private-account-label" hidden></p>
           <a href="private.html">Wishes</a>
+          <a id="private-shelf-link" href="private.html?view=shelf" hidden>Display Shelf ♡</a>
           <a href="private.html?view=bag">Ita bag ideas</a>
           <a href="private.html?view=basket">Brrr basket ideas</a>
           <a id="private-studio-link" href="private.html?view=studio" hidden>Brrr Basket Studio</a>
@@ -44,7 +46,7 @@
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
           <button type="button" id="private-tour-open" hidden>Bytebow’s quick tour</button>
           <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
-          <button id="private-signout" type="button" hidden>Sign out</button>
+          <button id="private-signout" type="button" hidden>Sign out / Switch account</button>
         </nav>
       </details>
       </div>
@@ -64,8 +66,10 @@
     <form id="private-signin" class="panel private-form" hidden>
       <label>Invited email <input name="email" type="email" autocomplete="email" required></label>
       <button type="submit" class="primary">Email me a sign-in link</button>
+      <p class="private-signin-help">Use the email Alexa invited. Each new link takes you back to the same account and gift checklist.</p>
     </form>
     <section id="private-room" hidden aria-labelledby="private-list-title">
+      <p id="private-welcome" class="private-welcome" hidden></p>
       <div id="private-wishlist-view">
       <section id="private-budget" class="panel private-budget" aria-labelledby="private-budget-title" hidden>
         <div>
@@ -85,6 +89,7 @@
         <p id="private-personal-claim-count" role="status"></p>
         <progress id="private-personal-claim-progress" aria-label="My claimed wish progress" value="0" max="1"></progress>
         <p>Tap Claimed for gifts you already have. Those wishes disappear from the family shopping list. Family gift claims stay a surprise.</p>
+        <a href="private.html?view=shelf">Open your Display Shelf ♡</a>
         <p id="private-personal-claim-status" role="status"></p>
       </section>
       <form id="private-filters" class="panel private-filters" aria-label="Filter wishes">
@@ -242,6 +247,12 @@
             <p id="private-idea-status" role="status"></p>
           </form>
         </details>
+      </section>
+      <section id="private-shelf-view" class="panel private-display-shelf" aria-label="Display Shelf" hidden>
+        <p id="private-shelf-empty" hidden>Mark a wish Claimed to give it a spot on your shelf. <a href="private.html">See your wishes</a></p>
+        <p id="private-shelf-help" hidden>Tap a treasure, then tap a spot to move it. Your arrangement is saved on this device.</p>
+        <div id="private-display-shelves" class="private-display-shelves"></div>
+        <p role="status"></p>
       </section>
       <section id="private-shopping-view" hidden>
         <div class="panel private-shopping-panel">

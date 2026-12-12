@@ -4,7 +4,8 @@ import {
 } from './private-transfer.js?v=editor-save';
 import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=4';
 import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=compact-labels';
-import { setupPrivateTour } from './private-tour.js?v=1';
+import { setupPrivateTour } from './private-tour.js?v=family-sign-in';
+import { renderDisplayShelf } from './private-display-shelf.js?v=1';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -26,7 +27,7 @@ const shipping = get('private-shipping');
 const shippingTax = get('private-shipping-tax');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const viewNames = new Map([['bag', 'Ita bag ideas'], ['basket', 'Brrr basket ideas'], ['shopping', 'Shopping checklist'],
-  ['studio', 'Brrr Basket Studio'], ['ita', 'Ita Bag Studio']]);
+  ['studio', 'Brrr Basket Studio'], ['ita', 'Ita Bag Studio'], ['shelf', 'Display Shelf']]);
 const pageParams = new URL(location.href).searchParams;
 const requestedView = pageParams.get('view');
 const view = viewNames.has(requestedView) ? requestedView : 'wishes';
@@ -50,6 +51,7 @@ const art = {
 };
 let client;
 let userId;
+let accountEmail;
 let membership;
 let loadVersion = 0;
 let pendingDesign;
@@ -92,8 +94,8 @@ const lastListKey = identity => `sugarbyte-private-list:${identity}`;
 const budgetKey = () => `sugarbyte-private-budget:${userId}:${membership.list_id}`;
 const shippingKey = () => `sugarbyte-private-shipping:${userId}:${membership.list_id}`;
 const personalClaimsKey = list => `sugarbyte-private-personal-claims:${userId}:${list.list_id}`;
-const tracksPersonalClaims = list => view === 'wishes' && list.role === 'editor'
-  && list.sugarbyte_lists.title === 'Family Christmas List';
+const hasDisplayShelf = list => list.role === 'editor' && list.sugarbyte_lists.title === 'Family Christmas List';
+const tracksPersonalClaims = list => view === 'wishes' && hasDisplayShelf(list);
 
 function renderPersonalClaims() {
   const total = wishRows.length;
@@ -357,6 +359,8 @@ function clearPrivateContent() {
   personalClaims = new Set();
   get('private-personal-claims').hidden = true;
   get('private-personal-claim-status').textContent = '';
+  get('private-shelf-view').hidden = true;
+  get('private-display-shelves').replaceChildren();
   get('private-wish-count').textContent = '';
   get('private-budget-balance').textContent = '';
   for (const id of ['private-wishes', 'private-designs', 'private-picks', 'private-checklist', 'private-shopping-totals']) get(id).replaceChildren();
@@ -503,11 +507,8 @@ function claimButton(label, action, wish, claim, current) {
   return button;
 }
 
-function wishCard(wish, claim, current, version, showPersonalClaims) {
-  const card = element('article', '', 'item private-card');
-  const picture = element('div', '', 'pic');
-  const content = element('div', '', 'card-copy');
-  if (['pink', 'lilac', 'blue', 'lemon', 'cream'].includes(wish.color)) card.dataset.color = wish.color;
+function wishPicture(wish, version, tag = 'div') {
+  const picture = element(tag, '', 'pic');
   if (!wish.photo_path && wish.emoji) picture.append(element('span', wish.emoji, 'pic-placeholder'));
   if (wish.photo_path) {
     picture.textContent = 'Loading photo…';
@@ -523,7 +524,14 @@ function wishCard(wish, claim, current, version, showPersonalClaims) {
     }, { once: true });
     picture.replaceChildren(image);
   }
-  card.append(picture, content);
+  return picture;
+}
+
+function wishCard(wish, claim, current, version, showPersonalClaims) {
+  const card = element('article', '', 'item private-card');
+  const content = element('div', '', 'card-copy');
+  if (['pink', 'lilac', 'blue', 'lemon', 'cream'].includes(wish.color)) card.dataset.color = wish.color;
+  card.append(wishPicture(wish, version), content);
   content.append(element('h3', `${wish.photo_path && wish.emoji ? wish.emoji + ' ' : ''}${wish.name}`));
   const rank = heartRank(wish.heart_rank);
   const rankRow = element('div', '', 'rank-row private-hearts');
@@ -779,9 +787,15 @@ async function loadBuyerNotices(current) {
     badge.textContent = rows.length === 20 ? '20+' : rows.length;
     get('private-notices').hidden = !rows.length;
     get('private-notice-status').textContent = '';
-    get('private-notice-items').replaceChildren(...rows.map(row => element('li', row.kind === 'removed'
-      ? `${row.wish_name} was removed from the wishlist. Your claim is still in Check out.`
-      : `${row.wish_name}: requested copies changed from ${row.previous_quantity} to ${row.new_quantity}.`)));
+    get('private-notice-items').replaceChildren(...rows.map(row => {
+      if (row.kind === 'received') {
+        return element('li', `${row.wish_name} was marked as received. Skip buying this gift.`);
+      }
+      if (row.kind === 'removed') {
+        return element('li', `${row.wish_name} was removed from the wishlist. Your claim is still in Check out.`);
+      }
+      return element('li', `${row.wish_name}: requested copies changed from ${row.previous_quantity} to ${row.new_quantity}.`);
+    }));
     describeCart();
   } catch {
     if (membership === current && version === noticeVersion && cart.open) {
@@ -870,6 +884,11 @@ async function loadRoom(message = '') {
   const current = membership;
   if (!current) return;
   const canClaim = current.role !== 'editor';
+  get('private-shelf-link').hidden = !hasDisplayShelf(current);
+  const welcome = get('private-welcome');
+  const name = current.display_name?.trim();
+  welcome.hidden = !name;
+  welcome.textContent = name ? `Welcome, ${name}! ♡` : '';
   get('private-editor').hidden = canClaim;
   get('private-wishlist-view').hidden = view !== 'wishes';
   get('private-design-view').hidden = !designView;
@@ -886,6 +905,28 @@ async function loadRoom(message = '') {
   }
   status.textContent = 'Loading…';
   try {
+    if (view === 'shelf') {
+      if (!hasDisplayShelf(current)) {
+        status.textContent = 'The Display Shelf is available in the Family Christmas List editor view.';
+        return;
+      }
+      const wishes = ok(await client.from('sugarbyte_wishes')
+        .select('id,name,emoji,photo_path,product_image_url').eq('list_id', current.list_id)
+        .eq('archived', false).order('name'));
+      if (version !== loadVersion) return;
+      const marks = await readPersonalClaims(current, wishes);
+      if (version !== loadVersion) return;
+      const key = `sugarbyte-display-shelf:${userId}:${current.list_id}`;
+      let saved;
+      try { saved = JSON.parse(readPreference(key)); } catch { /* Start with the default arrangement. */ }
+      const section = get('private-shelf-view');
+      renderDisplayShelf(section, wishes.filter(wish => marks.has(wish.id)), Array.isArray(saved) ? saved : [],
+        slots => savePreference(key, JSON.stringify(slots)),
+        wish => wishPicture({ ...wish, emoji: wish.emoji || '🎀' }, version, 'span'));
+      section.hidden = false;
+      status.textContent = message;
+      return;
+    }
     if ((view === 'studio' || view === 'ita') && editorLists.length) {
       const isIta = view === 'ita';
       const catalog = isIta ? [] : ok(await client.from('sugarbyte_basket_catalog').select('id,name,emoji,themes,colors').order('name'));
@@ -1032,14 +1073,21 @@ async function setSession(session, preferredList) {
   const previousRole = userId === session?.user.id ? membership?.role : undefined;
   userId = session?.user.id;
   const identity = userId;
+  accountEmail = session?.user.email ?? (previousIdentity === identity ? accountEmail : undefined);
   membership = undefined;
   editorLists = [];
   clearPrivateContent();
   if (!keepEditorDraft) editWish();
   get('private-room').hidden = true;
   get('private-signout').hidden = !identity;
+  const accountLabel = get('private-account-label');
+  accountLabel.hidden = !accountEmail;
+  accountLabel.textContent = accountEmail ? `Signed in as ${accountEmail}` : '';
+  get('private-welcome').hidden = true;
+  get('private-welcome').textContent = '';
   get('private-refresh').hidden = !identity;
   get('private-list-picker').hidden = true;
+  get('private-shelf-link').hidden = true;
   get('private-checklist-link').hidden = true;
   get('private-studio-link').hidden = true;
   get('private-ita-link').hidden = true;
@@ -1053,7 +1101,7 @@ async function setSession(session, preferredList) {
   if (!identity) return;
   try {
     const memberships = ok(await client.from('sugarbyte_memberships')
-      .select('list_id,role,sugarbyte_lists(title)').eq('user_id', identity));
+      .select('list_id,role,display_name,sugarbyte_lists(title)').eq('user_id', identity));
     if (userId !== identity) return;
     const lists = memberships.filter(entry => entry.sugarbyte_lists)
       .sort((a, b) => a.sugarbyte_lists.title.localeCompare(b.sugarbyte_lists.title));
@@ -1306,11 +1354,16 @@ signin.addEventListener('submit', async event => {
   const button = signin.querySelector('[type="submit"]');
   button.disabled = true;
   try {
-    ok(await client.auth.signInWithOtp({
-      email: signin.elements.email.value.trim(),
-      options: { shouldCreateUser: false, emailRedirectTo: new URL('private.html', location.href).href }
-    }));
-    status.textContent = 'If that address has an account, check its inbox for a sign-in link.';
+    const email = signin.elements.email.value.trim();
+    const emailRedirectTo = new URL('private.html', location.href).href;
+    const result = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo } });
+    if (result.error?.code === 'signup_disabled') {
+      // Invited accounts may still need to confirm their email before they can request a sign-in link.
+      ok(await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo } }));
+    } else {
+      ok(result);
+    }
+    status.textContent = 'If that address was invited, check the inbox and spam folder for the latest Sugarbyte sign-in link.';
   } catch {
     status.textContent = 'Could not send a sign-in link. Check the invited address or try again shortly.';
   } finally {

@@ -82,6 +82,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .private-glitch-heart { animation: none; } }
 .private-heading { margin-bottom: .55rem; }
+.private-welcome { margin: .4rem 0 .7rem; font-size: clamp(1.15rem, 4vw, 1.6rem); font-weight: 800; }
+#private-account-label { margin: .2rem; color: var(--ink); font-size: .85rem; overflow-wrap: anywhere; }
+.private-signin-help { flex-basis: 100%; font-size: .88rem; }
 #private-personal-claims { margin-bottom: .65rem; padding: .65rem .8rem; }
 #private-personal-claim-count { font-weight: 750; }
 #private-personal-claim-progress { width: min(100%, 21rem); accent-color: var(--cherry); }
@@ -105,6 +108,38 @@
 .private-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .4rem .55rem; padding: .55rem .7rem; }
 .private-filters input, .private-filters select { min-height: 2.2rem; padding: .25rem .4rem; }
 #private-wish-count:not(:empty) { margin: .55rem 0; }
+.private-display-shelf {
+  max-width: 48rem;
+  margin-inline: auto;
+  background: linear-gradient(145deg, var(--paper, #fff7f5), #ffe3f3);
+}
+.private-display-shelves { display: grid; gap: .65rem; margin-block: .8rem; }
+.private-display-shelves:empty { margin: 0; }
+.private-shelf-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .42rem;
+  padding: .55rem .6rem .4rem;
+  border: 2px solid var(--ink); border-bottom-width: .6rem;
+  border-radius: .75rem .75rem .42rem .42rem;
+  background: repeating-linear-gradient(90deg, #fff3fb 0 1.15rem, #ffe7f5 1.15rem 2.3rem);
+  border-bottom-color: #bd4b86; box-shadow: 0 3px 0 var(--ink);
+}
+.private-shelf-spot {
+  display: grid; justify-items: center; align-content: center; gap: .25rem; min-width: 0;
+  min-height: 4rem; padding: .25rem; box-shadow: none;
+  background: #ffffffa6; border: 1px dashed #bc6996; overflow-wrap: anywhere;
+}
+.private-shelf-spot:disabled { opacity: 1; color: #81536f; cursor: default; }
+.private-shelf-spot.shelf-occupied { background: #fff7f5; border-style: solid; }
+.private-shelf-spot[aria-pressed="true"] {
+  background: var(--lemon); outline: 2px solid var(--ink); outline-offset: 1px;
+}
+.private-shelf-spot .pic {
+  width: min(100%, 5rem); height: clamp(2.4rem, 12vw, 4.5rem); aspect-ratio: auto;
+  border: none; border-radius: .2rem; background: transparent; font-size: .8rem;
+}
+.private-shelf-spot .pic img { background: transparent; }
+.private-shelf-spot .pic-placeholder { font-size: 1.45rem; }
+.private-shelf-name { font-size: clamp(.67rem, 2.3vw, .85rem); line-height: 1.2; }
 @media (max-width: 39rem) {
   .private-budget form { grid-column: 1 / -1; }
 }
