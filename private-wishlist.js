@@ -1300,7 +1300,7 @@ async function setSession(session, preferredList) {
     picker.onchange = () => {
       membership = lists.find(entry => entry.list_id === picker.value);
       savePreference(lastListKey(identity), membership.list_id);
-      if (editId) {
+      if (editId || requestedList) {
         location.assign(`private.html?view=${view}`);
         return;
       }
@@ -1312,7 +1312,7 @@ async function setSession(session, preferredList) {
       loadRoom();
       startTour(identity, membership.role);
     };
-    const selectedList = preferredList || (editId ? requestedList : null) || readPreference(lastListKey(identity));
+    const selectedList = preferredList || requestedList || readPreference(lastListKey(identity));
     membership = lists.find(entry => entry.list_id === selectedList) || lists[0];
     picker.value = membership.list_id;
     savePreference(lastListKey(identity), membership.list_id);
