@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="private-wishlist.css?v=gift-planning">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=gift-planning" type="module"></script>
+  <script src="private-wishlist.js?v=budget-visible" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -26,7 +26,7 @@
             <button id="private-notice-read" type="button">Mark shown updates read</button>
             <p id="private-notice-status" role="status"></p>
           </section>
-          <h2>Your claimed gifts still to buy</h2>
+          <h2>Claimed · still to buy <span id="private-cart-subtotal"></span></h2>
           <ul id="private-cart-items"></ul>
           <div class="actions">
             <a href="private.html?view=shopping">Check out</a>
@@ -80,7 +80,7 @@
       <div id="private-wishlist-view">
       <section id="private-budget" class="panel private-budget" aria-labelledby="private-budget-title" hidden>
         <div>
-          <h3 id="private-budget-title"><span class="pixel-heart" aria-hidden="true"></span> Gift budget</h3>
+          <h3 id="private-budget-title"><span class="pixel-heart" aria-hidden="true"></span> Left to spend</h3>
           <p id="private-budget-balance" role="status"></p>
         </div>
         <form id="private-budget-form">
@@ -94,7 +94,6 @@
       <section id="private-selection" class="panel private-selection" aria-labelledby="private-selection-title" hidden>
         <h3 id="private-selection-title" tabindex="-1">Budget selections</h3>
         <p id="private-selected-total" role="status"></p>
-        <ul id="private-selected-items" class="private-checklist-items" hidden></ul>
         <div class="actions">
           <button type="button" id="private-claim-selected" class="primary" disabled>Claim selected</button>
           <button type="button" id="private-unselect-all" disabled>Unselect all</button>

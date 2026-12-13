@@ -308,20 +308,6 @@ function renderSelections(rows) {
   get('private-selected-total').textContent = rows.length
     ? `${rows.length} selected · ${money.format(sum / 100)} estimated${unknown ? ` · ${unknown} without a price` : ''}`
     : 'Tap Select on an available gift to see how it fits your budget.';
-  const list = get('private-selected-items');
-  list.hidden = rows.length === 0;
-  list.replaceChildren(...rows.map(({ wish }) => {
-    const item = element('li', `${wish.name} · ${priceLabel(wish)} `);
-    const remove = element('button', 'Unselect');
-    remove.type = 'button';
-    remove.setAttribute('aria-label', `Unselect ${wish.name}`);
-    remove.addEventListener('click', () => {
-      toggleSelection(wish.id);
-      (list.querySelector('button') ?? get('private-selection-title')).focus();
-    });
-    item.append(remove);
-    return item;
-  }));
   claimSelected.disabled = unselectAll.disabled = !rows.length || Boolean(claimSelected.dataset.busy);
   for (const { card, wish } of wishRows) {
     const control = card?.querySelector('[data-budget-select]');
@@ -339,7 +325,7 @@ function updateBudget() {
   const selectedCents = renderSelections(selectedRows());
   remainingCents = budgetCents === null ? null : budgetCents - committed - selectedCents;
   get('private-budget-balance').textContent = remainingCents === null
-    ? '' : `${money.format(remainingCents / 100)} left to spend`;
+    ? 'Set a budget to see your balance.' : money.format(remainingCents / 100);
   const unknown = myGifts.filter(row => row.price === null).length;
   showAll.disabled = budgetCents === null;
   get('private-clear-budget').hidden = budgetCents === null;
@@ -362,7 +348,7 @@ function renderWishFilters() {
       || (rank.value !== '' && row.rank !== Number(rank.value))
       || (claimStatus.value === 'available' && Boolean(claim))
       || (claimStatus.value === 'mine' && !isMyClaim(claim))
-      || (withinBudget && !selectedGifts.has(wish.id) && (Boolean(claim) || price === null || price > remainingCents));
+      || (withinBudget && !selectedGifts.has(wish.id) && (Boolean(claim) || (price !== null && price > remainingCents)));
     if (!card.hidden) visible++;
   }
   const count = get('private-wish-count');
@@ -433,7 +419,7 @@ function clearPrivateContent() {
   get('private-wish-count').textContent = '';
   get('private-budget-balance').textContent = '';
   for (const id of ['private-wishes', 'private-designs', 'private-picks', 'private-checklist', 'private-purchases',
-    'private-shopping-totals', 'private-selected-items', 'private-owner-view', 'private-watch-view']) get(id).replaceChildren();
+    'private-shopping-totals', 'private-owner-view', 'private-watch-view']) get(id).replaceChildren();
   for (const url of objectURLs) URL.revokeObjectURL(url);
   objectURLs.clear();
 }
@@ -841,6 +827,7 @@ function updateCart(wishes, claims, received) {
   const subtotal = gifts.reduce((sum, wish) => sum + (linePrice(wish) ?? 0), 0);
   const formatted = money.format(subtotal / 100);
   get('private-cart-total').textContent = formatted;
+  get('private-cart-subtotal').textContent = gifts.length ? '· ' + formatted : '';
   describeCart();
   const items = gifts.map(wish => element('li', `${wish.name} · ${priceLabel(wish)}`));
   get('private-cart-items').replaceChildren(...(items.length ? items : [element('li', 'No gifts claimed yet.')]));
@@ -939,6 +926,11 @@ function renderChecklist(current, checks) {
     const amounts = gifts.map(({claim}) => priceInCents(claim.sugarbyte_claim_details?.paid_total));
     const missing = amounts.filter(amount => amount === null).length;
     const total = amounts.reduce((sum, amount) => sum + (amount ?? 0), 0);
+    const estimated = gifts.filter(({ claim }) => claim.sugarbyte_claim_details?.paid_total == null);
+    const estimatedTotal = estimated.reduce((sum, row) => sum + (row.price ?? 0), 0);
+    if (estimated.some(row => row.price !== null)) {
+      checklist.append(element('p', `Wishlist estimate for purchases without a recorded cost · ${money.format(estimatedTotal / 100)}`));
+    }
     checklist.append(element('p', missing === gifts.length ? 'No actual costs recorded yet.'
       : `Recorded spending · ${money.format(total / 100)}${missing ? ` · ${missing} missing an amount` : ''}`));
   }
