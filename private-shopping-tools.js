@@ -28,7 +28,49 @@ function listOf(rows, render) {
   return list;
 }
 
-export function renderOwnerDashboard(section, data) {
+function buyerGiftGroups(data, ownerId) {
+  const groups = new Map();
+  for (const gift of data.gifts) {
+    if (!groups.has(gift.buyer_id)) {
+      const name = gift.buyer_id === ownerId ? 'You' : gift.buyer;
+      groups.set(gift.buyer_id, { name, gifts: [] });
+    }
+    groups.get(gift.buyer_id).gifts.push(gift);
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function buyerGiftCard({ name, gifts }, linePrice) {
+  const card = node('article', '', 'panel private-buyer-card');
+  card.append(node('h3', name));
+  const statuses = node('div', '', 'private-buyer-statuses');
+  for (const [status, title] of [['claimed', 'Claimed'], ['purchased', 'Marked purchased']]) {
+    const matching = gifts.filter(gift => gift.status === status);
+    const priced = matching.filter(gift => status === 'purchased' || !gift.received).map(linePrice);
+    const total = priced.reduce((sum, cents) => sum + (cents ?? 0), 0);
+    const unpriced = priced.filter(cents => cents === null).length;
+    const subtotal = !priced.length || unpriced < priced.length ? currency.format(total / 100) : 'Price unknown';
+    const summary = node('section');
+    summary.append(node('h4', `${title} (${matching.length})`), node('p', subtotal, 'private-buyer-total'));
+    if (unpriced && unpriced < priced.length) {
+      summary.append(node('p', `${unpriced} unpriced ${unpriced === 1 ? 'gift' : 'gifts'}`));
+    }
+    if (matching.length) summary.append(listOf(matching, gift => {
+      const row = node('li');
+      const title = gift.quantity > 1 ? `${gift.wish} × ${gift.quantity}` : gift.wish;
+      const price = linePrice(gift);
+      row.append(node('strong', title), node('p', price === null ? 'Price unknown' : currency.format(price / 100)));
+      if (gift.received) row.append(node('p', status === 'claimed' ? 'Received · excluded from claimed total' : 'Marked received'));
+      else if (gift.archived) row.append(node('p', 'Removed from the wishlist'));
+      return row;
+    }));
+    statuses.append(summary);
+  }
+  card.append(statuses);
+  return card;
+}
+
+export function renderOwnerDashboard(section, data, linePrice, ownerId) {
   const family = node('section', '', 'panel');
   const heading = node('h2', 'Family access');
   const signIn = node('input');
@@ -61,23 +103,14 @@ export function renderOwnerDashboard(section, data) {
   family.append(heading, node('p', `${signedIn} of ${data.family.length} buyers have signed in.`),
     label, copy, feedback, invites);
 
-  const gifts = node('section', '', 'panel');
-  gifts.append(node('h2', 'Who’s getting what'));
-  for (const [status, title, empty] of [
-    ['purchased', 'Marked purchased', 'Nobody has marked a gift purchased yet.'],
-    ['claimed', 'Claimed · still to buy', 'Nobody has a pending claim.']
-  ]) {
-    const matching = data.gifts.filter(gift => gift.status === status);
-    gifts.append(node('h3', `${title} (${matching.length})`));
-    gifts.append(matching.length ? listOf(matching, gift => {
-      const row = node('li');
-      const title = gift.quantity > 1 ? `${gift.wish} × ${gift.quantity}` : gift.wish;
-      row.append(node('strong', title), node('p', gift.buyer));
-      if (gift.received) row.append(node('p', 'Marked received in the editor view.'));
-      else if (gift.archived) row.append(node('p', 'Removed from the wishlist.'));
-      return row;
-    }) : node('p', empty));
-  }
+  const gifts = node('section', '', 'private-buyer-gifts');
+  gifts.append(node('h2', 'Who’s getting what'), node('p', 'Totals use current wishlist prices for all requested copies.'));
+  const groups = buyerGiftGroups(data, ownerId);
+  gifts.append(...groups.map(group => buyerGiftCard(group, linePrice)));
+  const active = new Set(data.gifts.map(gift => gift.buyer_id));
+  const inactive = data.family.filter(person => !active.has(person.buyer_id)).map(person => person.name || person.email);
+  if (inactive.length) gifts.append(node('p', `No gifts yet: ${inactive.join(', ')}`));
+  else if (!groups.length) gifts.append(node('p', 'No gifts claimed or marked purchased yet.'));
   section.replaceChildren(gifts, family);
 }
 

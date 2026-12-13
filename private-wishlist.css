@@ -350,3 +350,10 @@
 .private-watch-form { display: grid; gap: .65rem; }
 .private-watch-form > :is(h2, p) { margin: 0; }
 .private-watch-form > button { justify-self: start; }
+
+.private-buyer-card { margin-block: .75rem; }
+.private-buyer-card h3 { margin-top: 0; overflow-wrap: anywhere; }
+.private-buyer-statuses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .75rem; }
+.private-buyer-statuses section { min-width: 0; padding: .65rem; border: 1px solid var(--lilac); border-radius: .85rem; }
+.private-buyer-statuses h4, .private-buyer-statuses p { margin: .12rem 0; }
+.private-buyer-total { font-weight: 800; }

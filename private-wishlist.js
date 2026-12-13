@@ -6,7 +6,7 @@ import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './
 import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=compact-labels';
 import { setupPrivateTour } from './private-tour.js?v=purchases';
 import { renderDisplayShelf } from './private-display-shelf.js?v=1';
-import { renderOwnerDashboard, renderProductWatch } from './private-shopping-tools.js?v=1';
+import { renderOwnerDashboard, renderProductWatch } from './private-shopping-tools.js?v=buyer-totals';
 
 const get = id => document.getElementById(id);
 const status = get('private-status');
@@ -1047,7 +1047,7 @@ async function loadRoom(message = '') {
     if (view === 'owner') {
       const data = ok(await client.rpc('sugarbyte_owner_dashboard', { target_list: current.list_id }));
       if (version !== loadVersion) return;
-      renderOwnerDashboard(get('private-owner-view'), data);
+      renderOwnerDashboard(get('private-owner-view'), data, linePrice, userId);
       status.textContent = message;
       return;
     }
