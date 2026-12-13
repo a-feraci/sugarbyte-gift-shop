@@ -357,3 +357,19 @@
 .private-buyer-statuses section { min-width: 0; padding: .65rem; border: 1px solid var(--lilac); border-radius: .85rem; }
 .private-buyer-statuses h4, .private-buyer-statuses p { margin: .12rem 0; }
 .private-buyer-total { font-weight: 800; }
+
+.private-menu-heading { margin: .65rem 0 .2rem; border-top: 1px solid var(--lilac); padding-top: .45rem; font-weight: 800; }
+.private-selection { margin-block: .75rem; }
+.private-selection > p { margin: .35rem 0; }
+.private-selection .actions { margin-block: .4rem; }
+[data-budget-select][aria-pressed="true"] { background: var(--lilac); }
+.private-assignment > summary, .private-purchase-entry > summary { cursor: pointer; font-weight: 800; }
+.private-assignment { margin-block: .65rem; }
+.private-purchase-entry { border: 1px solid var(--ink); border-radius: .65rem; padding: .4rem .65rem; min-width: 0; }
+.private-purchase-entry[open] { flex-basis: 100%; }
+.private-gift-fields { display: grid; gap: .55rem; margin-top: .55rem; }
+.private-gift-fields label { display: grid; gap: .2rem; }
+.private-gift-fields label[hidden] { display: none; }
+.private-gift-fields input, .private-gift-fields select { width: 100%; min-width: 0; }
+.private-gift-fields p { margin: 0; font-size: .85rem; }
+.private-gift-fields button { justify-self: start; }

@@ -8,9 +8,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com https://www.goodsmileus.com https://dasique.com https://i.etsystatic.com https://m.media-amazon.com https://tcgplayer-cdn.tcgplayer.com https://i.ebayimg.com https://i5.walmartimages.com https://images.meccha-japan.com; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=buyer-totals">
+  <link rel="stylesheet" href="private-wishlist.css?v=gift-planning">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=buyer-totals" type="module"></script>
+  <script src="private-wishlist.js?v=gift-planning" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
@@ -40,19 +40,20 @@
           <label id="private-list-picker" hidden>Switch wishlist <select id="private-list"></select></label>
           <p id="private-account-label" hidden></p>
           <a href="private.html">Wishes</a>
+          <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
+          <a id="private-purchases-link" href="private.html?view=purchases" hidden>My purchases</a>
+          <a id="private-watch-link" href="private.html?view=watch" hidden>Product watchlist</a>
+          <a id="private-owner-link" href="private.html?view=owner" hidden>Owner dashboard</a>
+          <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
+          <button id="private-signout" type="button" hidden>Sign out / Switch account</button>
+          <p class="private-menu-heading">Just for fun</p>
           <a id="private-shelf-link" href="private.html?view=shelf" hidden>Display Shelf ♡</a>
           <a href="private.html?view=bag">Ita bag ideas</a>
           <a href="private.html?view=basket">Brrr basket ideas</a>
           <a id="private-studio-link" href="private.html?view=studio" hidden>Brrr Basket Studio</a>
           <a id="private-ita-link" href="private.html?view=ita" hidden>Ita Bag Studio</a>
-          <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
-          <a id="private-purchases-link" href="private.html?view=purchases" hidden>My purchases</a>
-          <a id="private-watch-link" href="private.html?view=watch" hidden>Product watchlist</a>
-          <a id="private-owner-link" href="private.html?view=owner" hidden>Owner dashboard</a>
           <label class="private-check"><input id="private-chimes" type="checkbox"> Magical chimes</label>
           <button type="button" id="private-tour-open" hidden>Bytebow’s quick tour</button>
-          <button type="button" id="private-refresh" hidden>Refresh wishlist</button>
-          <button id="private-signout" type="button" hidden>Sign out / Switch account</button>
         </nav>
       </details>
       </div>
@@ -89,6 +90,16 @@
         </form>
         <label class="private-check"><input id="private-show-all" type="checkbox"> Show all (ignore budget)</label>
         <p id="private-budget-hint">No budget set. Enter an amount, then tap Set budget.</p>
+      </section>
+      <section id="private-selection" class="panel private-selection" aria-labelledby="private-selection-title" hidden>
+        <h3 id="private-selection-title" tabindex="-1">Budget selections</h3>
+        <p id="private-selected-total" role="status"></p>
+        <ul id="private-selected-items" class="private-checklist-items" hidden></ul>
+        <div class="actions">
+          <button type="button" id="private-claim-selected" class="primary" disabled>Claim selected</button>
+          <button type="button" id="private-unselect-all" disabled>Unselect all</button>
+        </div>
+        <p>Selections are private to this browser. Claiming adds gifts to your bag and takes them off the shopping list for other buyers.</p>
       </section>
       <h3 class="private-heading">Wishes</h3>
       <section id="private-personal-claims" class="panel" aria-label="My claimed wishes" hidden>

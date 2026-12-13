@@ -28,40 +28,105 @@ function listOf(rows, render) {
   return list;
 }
 
+function field(title, control) {
+  const label = node('label', title);
+  label.append(control);
+  return label;
+}
+
+function button(title, type = 'button') {
+  const control = node('button', title);
+  control.type = type;
+  return control;
+}
+
+function moneyInput() {
+  return Object.assign(node('input'), {
+    type: 'number', min: '0', max: '99999999.99', step: '.01', inputMode: 'decimal'
+  });
+}
+
+function amountOf(input) {
+  return input.value === '' ? null : Number(input.value);
+}
+
+const paidHelp = 'Use the total for all copies. Include any tax and shipping you want counted.';
+
+export function purchaseEntry({ title, wishName, paid, save }) {
+  const details = node('details', '', 'private-purchase-entry');
+  const summary = node('summary', title);
+  summary.setAttribute('aria-label', `${title} for ${wishName}`);
+  const form = node('form', '', 'private-gift-fields');
+  const amount = moneyInput();
+  amount.value = paid ?? '';
+  const submit = button('Save purchase', 'submit');
+  const feedback = node('p');
+  feedback.setAttribute('role', 'status');
+  form.append(field('Amount paid in USD (optional)', amount), node('p', paidHelp), submit, feedback);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    try {
+      await save(amountOf(amount));
+    } catch {
+      feedback.textContent = 'Could not save. Refresh the wishlist if the claim changed.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  details.append(summary, form);
+  return details;
+}
+
 function buyerGiftGroups(data, ownerId) {
   const groups = new Map();
   for (const gift of data.gifts) {
-    if (!groups.has(gift.buyer_id)) {
-      const name = gift.buyer_id === ownerId ? 'You' : gift.buyer;
-      groups.set(gift.buyer_id, { name, gifts: [] });
+    const key = gift.offline_name ? `offline:${gift.offline_name.toLowerCase()}` : gift.buyer_id;
+    if (!groups.has(key)) {
+      const name = gift.offline_name ? `${gift.offline_name} · offline` : gift.buyer_id === ownerId ? 'You' : gift.buyer;
+      groups.set(key, { name, gifts: [] });
     }
-    groups.get(gift.buyer_id).gifts.push(gift);
+    groups.get(key).gifts.push(gift);
   }
   return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function buyerGiftCard({ name, gifts }, linePrice) {
+function buyerGiftCard({ name, gifts }, linePrice, edit) {
   const card = node('article', '', 'panel private-buyer-card');
   card.append(node('h3', name));
   const statuses = node('div', '', 'private-buyer-statuses');
-  for (const [status, title] of [['claimed', 'Claimed'], ['purchased', 'Marked purchased']]) {
+  for (const status of ['claimed', 'purchased']) {
+    const purchased = status === 'purchased';
     const matching = gifts.filter(gift => gift.status === status);
-    const priced = matching.filter(gift => status === 'purchased' || !gift.received).map(linePrice);
-    const total = priced.reduce((sum, cents) => sum + (cents ?? 0), 0);
-    const unpriced = priced.filter(cents => cents === null).length;
-    const subtotal = !priced.length || unpriced < priced.length ? currency.format(total / 100) : 'Price unknown';
+    const cents = gift => purchased ? (gift.paid_total == null ? null : Math.round(Number(gift.paid_total) * 100))
+      : linePrice(gift);
+    const priced = matching.filter(gift => purchased || !gift.received).map(cents);
+    const total = priced.reduce((sum, value) => sum + (value ?? 0), 0);
+    const unpriced = priced.filter(value => value === null).length;
+    const subtotal = priced.length && unpriced === priced.length
+      ? (purchased ? 'No amounts recorded' : 'Price unknown') : currency.format(total / 100);
     const summary = node('section');
-    summary.append(node('h4', `${title} (${matching.length})`), node('p', subtotal, 'private-buyer-total'));
+    const label = purchased ? `Spent · ${matching.length} purchased` : `Claimed estimate (${matching.length})`;
+    summary.append(node('h4', label), node('p', subtotal, 'private-buyer-total'));
     if (unpriced && unpriced < priced.length) {
-      summary.append(node('p', `${unpriced} unpriced ${unpriced === 1 ? 'gift' : 'gifts'}`));
+      summary.append(node('p', `${unpriced} ${purchased ? 'missing an amount' : 'without a price'}`));
     }
     if (matching.length) summary.append(listOf(matching, gift => {
       const row = node('li');
       const title = gift.quantity > 1 ? `${gift.wish} × ${gift.quantity}` : gift.wish;
-      const price = linePrice(gift);
-      row.append(node('strong', title), node('p', price === null ? 'Price unknown' : currency.format(price / 100)));
-      if (gift.received) row.append(node('p', status === 'claimed' ? 'Received · excluded from claimed total' : 'Marked received'));
+      const price = cents(gift);
+      const priceText = price === null ? (purchased ? 'Amount paid unrecorded' : 'Price unknown')
+        : currency.format(price / 100);
+      row.append(node('strong', title), node('p', priceText));
+      if (gift.received) row.append(node('p', purchased ? 'Marked received' : 'Received · excluded from claimed total'));
       else if (gift.archived) row.append(node('p', 'Removed from the wishlist'));
+      if (!gift.archived) {
+        const control = button('Edit assignment');
+        control.setAttribute('aria-label', `Edit assignment for ${gift.wish}`);
+        control.addEventListener('click', () => edit(gift.wish_id));
+        row.append(control);
+      }
       return row;
     }));
     statuses.append(summary);
@@ -70,7 +135,102 @@ function buyerGiftCard({ name, gifts }, linePrice) {
   return card;
 }
 
-export function renderOwnerDashboard(section, data, linePrice, ownerId) {
+function assignmentForm(data, { ownerId, wishes, assign }) {
+  const details = node('details', '', 'panel private-assignment');
+  details.append(node('summary', 'Assign or update a gift'));
+  const form = node('form', '', 'private-gift-fields');
+  const availableWishes = [...wishes].sort((a, b) => a.name.localeCompare(b.name));
+  const wish = Object.assign(node('select'), { required: true });
+  wish.append(new Option('Choose a wish', ''), ...availableWishes.map(row => new Option(row.name, row.id)));
+  const buyer = Object.assign(node('select'), { required: true });
+  buyer.append(new Option('Choose a person', ''), new Option('You', ownerId),
+    ...data.family.map(person => new Option(person.name || person.email, person.buyer_id)),
+    new Option('Someone without an account', 'offline'));
+  const offline = Object.assign(node('input'), { maxLength: 80 });
+  const offlineLabel = field('Name for this gift', offline);
+  const state = node('select');
+  state.append(new Option('Claimed', 'claimed'), new Option('Purchased', 'purchased'));
+  const amount = moneyInput();
+  const cost = field('Amount paid in USD (optional)', amount);
+  const help = node('p', paidHelp);
+  const submit = button('Save assignment', 'submit');
+  const hint = node('p');
+  hint.setAttribute('role', 'status');
+  const giftsByWish = new Map(data.gifts.map(gift => [gift.wish_id, gift]));
+  const formFields = [wish, buyer, offline, state, amount, submit];
+
+  function refreshFields() {
+    offlineLabel.hidden = buyer.value !== 'offline';
+    offline.required = !offlineLabel.hidden;
+    help.hidden = cost.hidden = state.value !== 'purchased';
+    amount.disabled = cost.hidden;
+  }
+
+  function loadWish() {
+    const gift = giftsByWish.get(wish.value);
+    buyer.value = gift?.offline_name ? 'offline' : gift?.buyer_id ?? '';
+    offline.value = gift?.offline_name ?? '';
+    state.value = gift?.status ?? 'claimed';
+    amount.value = gift?.paid_total ?? '';
+    hint.textContent = '';
+    refreshFields();
+  }
+
+  wish.addEventListener('change', loadWish);
+  buyer.addEventListener('change', () => {
+    amount.value = '';
+    refreshFields();
+  });
+  offline.addEventListener('input', () => {
+    offline.setCustomValidity('');
+    if (offline.value.trim() !== (giftsByWish.get(wish.value)?.offline_name ?? '')) amount.value = '';
+  });
+  state.addEventListener('change', refreshFields);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const gift = giftsByWish.get(wish.value);
+    const name = buyer.value === 'offline' ? offline.value.trim() : null;
+    if (buyer.value === 'offline' && !name) {
+      offline.setCustomValidity('Enter a name to track this gift.');
+      offline.reportValidity();
+      return;
+    }
+    const values = {
+      target_wish: wish.value, assigned_buyer: name ? null : buyer.value, offline_buyer: name,
+      gift_status: state.value, amount_paid: state.value === 'purchased' ? amountOf(amount) : null,
+      expected_claim: gift ? { buyer_id: gift.buyer_id, status: gift.status,
+        offline_name: gift.offline_name, paid_total: gift.paid_total } : null
+    };
+    for (const control of formFields) control.disabled = true;
+    try {
+      await assign(values);
+    } catch (error) {
+      hint.textContent = ['23505', '40001'].includes(error.code)
+        ? 'Someone updated this gift. Refresh the dashboard before saving.'
+        : error.code === '22023' ? error.message : 'Could not save this assignment. Please try again.';
+    } finally {
+      for (const control of formFields) control.disabled = false;
+      refreshFields();
+    }
+  });
+  form.append(field('Wish', wish), field('Person', buyer), offlineLabel, field('Gift status', state),
+    cost, help, submit, hint);
+  details.append(form);
+  refreshFields();
+  return {
+    details,
+    edit(wishId) {
+      if (submit.disabled) return;
+      details.open = true;
+      wish.value = wishId;
+      loadWish();
+      buyer.focus();
+    }
+  };
+}
+
+export function renderOwnerDashboard(section, data, linePrice, options) {
   const family = node('section', '', 'panel');
   const heading = node('h2', 'Family access');
   const signIn = node('input');
@@ -104,10 +264,13 @@ export function renderOwnerDashboard(section, data, linePrice, ownerId) {
     label, copy, feedback, invites);
 
   const gifts = node('section', '', 'private-buyer-gifts');
-  gifts.append(node('h2', 'Who’s getting what'), node('p', 'Totals use current wishlist prices for all requested copies.'));
-  const groups = buyerGiftGroups(data, ownerId);
-  gifts.append(...groups.map(group => buyerGiftCard(group, linePrice)));
-  const active = new Set(data.gifts.map(gift => gift.buyer_id));
+  gifts.append(node('h2', 'Who’s getting what'),
+    node('p', 'Claimed estimates use wishlist prices. Spending uses the amounts entered for purchased gifts.'));
+  const assignment = assignmentForm(data, options);
+  gifts.append(assignment.details);
+  const groups = buyerGiftGroups(data, options.ownerId);
+  gifts.append(...groups.map(group => buyerGiftCard(group, linePrice, assignment.edit)));
+  const active = new Set(data.gifts.filter(gift => !gift.offline_name).map(gift => gift.buyer_id));
   const inactive = data.family.filter(person => !active.has(person.buyer_id)).map(person => person.name || person.email);
   if (inactive.length) gifts.append(node('p', `No gifts yet: ${inactive.join(', ')}`));
   else if (!groups.length) gifts.append(node('p', 'No gifts claimed or marked purchased yet.'));
