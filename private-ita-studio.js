@@ -9,14 +9,18 @@ export const itaCharms = {
   luka: ['Megurine Luka keychain', 'headphones'], madoka: ['Madoka keychain', 'wand'],
   kangel: ['KAngel keychain', 'screen'], misa: ['Misa keychain', 'moon'],
   ochaco: ['Ochaco keychain', 'flower'], sylveon: ['Sylveon keychain', 'bow'],
-  jirachi: ['Jirachi star charm', 'star'], club: ['Literature Club book pin', 'book']
+  jirachi: ['Jirachi star charm', 'star'], club: ['Literature Club book pin', 'book'],
+  ironmouse: ["Ironmouse Rounded Acrylic Keychain", "heart", "https://i.etsystatic.com/17501194/r/il/b4becb/8177974785/il_1080xN.8177974785_l7i4.jpg"],
+  ironmouse_cutiebunni: ["Ironmouse Enamel Pin · Cutie Bunni", "star", "https://cdn.shopify.com/s/files/1/0249/3798/8193/files/rn-image_picker_lib_temp_5e74d9e9-5952-44cf-b1d7-7bf968ab4eae.jpg?v=1711421303"],
+  ironmouse_ironmart: ["Ironmouse IronMart Enamel Pin Set", "bow", "https://cdn.shopify.com/s/files/1/0960/6378/3196/files/Pin_set_1.png?v=1793716368"]
 };
 const shortCharmLabels = {
   bow: 'Bow', cupcake: 'Cupcake', heart: 'Pixel heart', star: 'Dangle star', pearls: 'Pearls',
   letter: 'Love letter', wand: 'Star wand', moon: 'Moon', flower: 'Flower', headphones: 'Headphones',
   sayori: 'Sayori', monika: 'Monika', natsuki: 'Natsuki', yuri: 'Yuri', luka: 'Luka',
   madoka: 'Madoka', kangel: 'KAngel', misa: 'Misa', ochaco: 'Ochaco', sylveon: 'Sylveon',
-  jirachi: 'Jirachi', club: 'Club book'
+  jirachi: 'Jirachi', club: 'Club book',
+  ironmouse: 'Ironmouse', ironmouse_cutiebunni: 'Mouse pin', ironmouse_ironmart: 'IronMart pins'
 };
 const corners = [
   ['Sayori', '☀', 'sayori'], ['Monika', '✎', 'monika'],
@@ -38,6 +42,16 @@ const create = (tag, caption = '') => {
   node.textContent = caption;
   return node;
 };
+
+export function setItaCharmArt(image, charm) {
+  const [, icon, photo] = itaCharms[charm];
+  const fallback = `assets/lab-${icon}.png`;
+  if (photo) {
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => { image.src = fallback; }, { once: true });
+  }
+  image.src = photo ?? fallback;
+}
 
 export function addItaTrim(board) {
   const chain = create('img');
@@ -178,13 +192,13 @@ export function mountItaStudio({ section, lists, currentList, saved, save, share
     };
   }
   function charmButton(charm, label, className) {
-    const [name, icon] = itaCharms[charm];
+    const [name] = itaCharms[charm];
     const button = create('button');
     button.type = 'button';
     button.className = className;
     button.setAttribute('aria-label', `${label} ${name}`);
     const img = create('img');
-    img.src = `assets/lab-${icon}.png`;
+    setItaCharmArt(img, charm);
     img.alt = '';
     button.append(img);
     return button;

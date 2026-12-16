@@ -3,7 +3,7 @@ import {
   heartRank, shopURL, wishPayload, designPayload, photoBlob, photoPath, resizeWishPhoto, isolatedTabAuth
 } from './private-transfer.js?v=editor-save';
 import { basketThemes, basketColors, basketPicture, mountBasketStudio } from './private-basket-studio.js?v=4';
-import { addItaTrim, itaCharms, mountItaStudio } from './private-ita-studio.js?v=compact-labels';
+import { addItaTrim, itaCharms, mountItaStudio, setItaCharmArt } from './private-ita-studio.js?v=ironmouse';
 import { setupPrivateTour } from './private-tour.js?v=purchases';
 import { renderDisplayShelf } from './private-display-shelf.js?v=1';
 import { purchaseEntry, renderOwnerDashboard, renderProductWatch } from './private-shopping-tools.js?v=gift-planning';
@@ -754,8 +754,12 @@ function designCard({ id, draft, submitted_by: author, submitted_at: submittedAt
       if (piece?.side !== side || !Array.isArray(charm) || !Number.isFinite(piece.x) || !Number.isFinite(piece.y)) continue;
       const [label, icon] = charm;
       const pin = element('img', '', 'private-draft-pin');
-      if (draft.bag) pin.classList.add('private-ita-draft-pin');
-      pin.src = `assets/lab-${icon}.png`;
+      if (draft.bag) {
+        pin.classList.add('private-ita-draft-pin');
+        setItaCharmArt(pin, piece.charm);
+      } else {
+        pin.src = `assets/lab-${icon}.png`;
+      }
       pin.alt = label;
       pin.title = label;
       pin.style.left = `${Math.max(0, Math.min(100, piece.x))}%`;
