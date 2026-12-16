@@ -96,7 +96,16 @@ function savePreference(key, value) {
 }
 
 const startTour = setupPrivateTour({ read: readPreference, save: savePreference });
-const lastListKey = identity => `sugarbyte-private-list:${identity}`;
+function sessionList(identity, nextList) {
+  const key = `sugarbyte-private-list:${identity}`;
+  try {
+    if (nextList === null) sessionStorage.removeItem(key);
+    else if (nextList !== undefined) sessionStorage.setItem(key, nextList);
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 const budgetKey = () => `sugarbyte-private-budget:${userId}:${membership.list_id}`;
 const selectionKey = () => `sugarbyte-private-selection:${userId}:${membership.list_id}`;
 const shippingKey = () => `sugarbyte-private-shipping:${userId}:${membership.list_id}`;
@@ -618,6 +627,13 @@ function wishCard(wish, claim, current, version, showPersonalClaims) {
     for (let index = 0; index < rank; index++) rankRow.append(element('span', '', 'pixel-heart'));
   }
   content.append(rankRow, element('p', wish.collection));
+  const availability = { sold_out: 'Sold out', preorder: 'Pre-order' }[wish.product_availability];
+  if (availability) {
+    const note = element('p', '', 'private-product-availability');
+    note.append(element('strong', availability));
+    if (wish.product_arrival) note.append(element('span', `Est. ${wish.product_arrival}`));
+    content.append(note);
+  }
   if (wish.product_choice) content.append(element('p', `Suggested pick: ${wish.product_choice}`, 'private-product-choice'));
   const fromStudio = studioCollections.has(wish.collection);
   if (wish.price != null && (current.role !== 'editor' || !fromStudio)) {
@@ -1106,7 +1122,7 @@ async function loadRoom(message = '') {
           return version === loadVersion;
         },
         onShared(target) {
-          savePreference(lastListKey(userId), target);
+          sessionList(userId, target);
           cheer(editId ? 'Design updated! ♡' : isIta ? 'Ita bag shared! ♡' : 'Basket shared! ♡');
           if (editId) loadDesignGallery(current, version).catch(() => {});
         }
@@ -1299,7 +1315,7 @@ async function setSession(session, preferredList) {
     get('private-list-picker').hidden = lists.length < 2;
     picker.onchange = () => {
       membership = lists.find(entry => entry.list_id === picker.value);
-      savePreference(lastListKey(identity), membership.list_id);
+      sessionList(identity, membership.list_id);
       if (editId || requestedList) {
         location.assign(`private.html?view=${view}`);
         return;
@@ -1312,10 +1328,12 @@ async function setSession(session, preferredList) {
       loadRoom();
       startTour(identity, membership.role);
     };
-    const selectedList = preferredList || requestedList || readPreference(lastListKey(identity));
-    membership = lists.find(entry => entry.list_id === selectedList) || lists[0];
+    const selectedList = preferredList || requestedList || sessionList(identity);
+    membership = lists.find(entry => entry.list_id === selectedList)
+      ?? lists.find(entry => entry.sugarbyte_lists.title === 'Family Christmas List')
+      ?? lists[0];
     picker.value = membership.list_id;
-    savePreference(lastListKey(identity), membership.list_id);
+    sessionList(identity, membership.list_id);
     if (membership.list_id !== preferredList || membership.role !== previousRole) configureList();
     get('private-checklist-link').hidden = membership.role === 'editor';
     get('private-purchases-link').hidden = membership.role === 'editor';
@@ -1556,6 +1574,7 @@ signin.addEventListener('submit', async event => {
 
 get('private-signout').addEventListener('click', async () => {
   pendingDesign = undefined;
+  if (userId) sessionList(userId, null);
   await setSession(null);
   try {
     ok(await client.auth.signOut({ scope: 'local' }));

@@ -373,3 +373,22 @@
 .private-gift-fields input, .private-gift-fields select { width: 100%; min-width: 0; }
 .private-gift-fields p { margin: 0; font-size: .85rem; }
 .private-gift-fields button { justify-self: start; }
+
+.private-card .private-product-availability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .12rem .45rem;
+  margin: 0;
+  line-height: 1.2;
+}
+.private-product-availability strong {
+  color: #a41854;
+  background: var(--pink);
+  padding: .12rem .4rem;
+  border-radius: .45rem;
+  font-size: .92rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.private-product-availability span { font-size: .76rem; }
