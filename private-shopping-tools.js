@@ -92,7 +92,7 @@ function buyerGiftGroups(data, ownerId) {
   return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function buyerGiftCard({ name, gifts }, linePrice, edit) {
+function buyerGiftCard({ name, gifts }, linePrice, edit, confirmCollection) {
   const card = node('article', '', 'panel private-buyer-card');
   card.append(node('h3', name));
   const statuses = node('div', '', 'private-buyer-statuses');
@@ -126,6 +126,21 @@ function buyerGiftCard({ name, gifts }, linePrice, edit) {
         control.setAttribute('aria-label', `Edit assignment for ${gift.wish}`);
         control.addEventListener('click', () => edit(gift.wish_id));
         row.append(control);
+        if (!gift.received) {
+          const confirm = button('Confirm in collection');
+          const feedback = node('p');
+          feedback.setAttribute('role', 'status');
+          confirm.addEventListener('click', async () => {
+            confirm.disabled = true;
+            try {
+              await confirmCollection(gift.wish_id);
+            } catch {
+              feedback.textContent = 'Could not confirm this gift. Try again.';
+              confirm.disabled = false;
+            }
+          });
+          row.append(confirm, feedback);
+        }
       }
       return row;
     }));
@@ -269,7 +284,7 @@ export function renderOwnerDashboard(section, data, linePrice, options) {
   const assignment = assignmentForm(data, options);
   gifts.append(assignment.details);
   const groups = buyerGiftGroups(data, options.ownerId);
-  gifts.append(...groups.map(group => buyerGiftCard(group, linePrice, assignment.edit)));
+  gifts.append(...groups.map(group => buyerGiftCard(group, linePrice, assignment.edit, options.confirmCollection)));
   const active = new Set(data.gifts.filter(gift => !gift.offline_name).map(gift => gift.buyer_id));
   const inactive = data.family.filter(person => !active.has(person.buyer_id)).map(person => person.name || person.email);
   if (inactive.length) gifts.append(node('p', `No gifts yet: ${inactive.join(', ')}`));

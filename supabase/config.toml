@@ -1,0 +1,8 @@
+project_id = "sugarbyte-gift-shop"
+
+[auth.email.template.invite]
+subject = "Alexa invited you to Luna’s Sugarbyte Gift Shop"
+content_path = "./supabase/auth-templates/invite.html"
+
+[functions.reservation-reminders]
+verify_jwt = false

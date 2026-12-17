@@ -12,7 +12,9 @@ export const itaCharms = {
   jirachi: ['Jirachi star charm', 'star'], club: ['Literature Club book pin', 'book'],
   ironmouse: ["Ironmouse Rounded Acrylic Keychain", "heart", "https://i.etsystatic.com/17501194/r/il/b4becb/8177974785/il_1080xN.8177974785_l7i4.jpg"],
   ironmouse_cutiebunni: ["Ironmouse Enamel Pin · Cutie Bunni", "star", "https://cdn.shopify.com/s/files/1/0249/3798/8193/files/rn-image_picker_lib_temp_5e74d9e9-5952-44cf-b1d7-7bf968ab4eae.jpg?v=1711421303"],
-  ironmouse_ironmart: ["Ironmouse IronMart Enamel Pin Set", "bow", "https://cdn.shopify.com/s/files/1/0960/6378/3196/files/Pin_set_1.png?v=1793716368"]
+  ironmouse_ironmart: ["Ironmouse IronMart Enamel Pin Set", "bow", "https://cdn.shopify.com/s/files/1/0960/6378/3196/files/Pin_set_1.png?v=1793716368"],
+  chocola: ["Chocola Rounded Acrylic Keychain", "heart", "https://i.etsystatic.com/17501194/r/il/bf42da/8178041181/il_1080xN.8178041181_hq4c.jpg"],
+  taiga: ["Aisaka Taiga Rounded Acrylic Keychain", "star", "https://i.etsystatic.com/17501194/r/il/c1a4a9/7778198027/il_1080xN.7778198027_3x8l.jpg"]
 };
 const shortCharmLabels = {
   bow: 'Bow', cupcake: 'Cupcake', heart: 'Pixel heart', star: 'Dangle star', pearls: 'Pearls',
@@ -20,7 +22,7 @@ const shortCharmLabels = {
   sayori: 'Sayori', monika: 'Monika', natsuki: 'Natsuki', yuri: 'Yuri', luka: 'Luka',
   madoka: 'Madoka', kangel: 'KAngel', misa: 'Misa', ochaco: 'Ochaco', sylveon: 'Sylveon',
   jirachi: 'Jirachi', club: 'Club book',
-  ironmouse: 'Ironmouse', ironmouse_cutiebunni: 'Mouse pin', ironmouse_ironmart: 'IronMart pins'
+  ironmouse: 'Ironmouse', ironmouse_cutiebunni: 'Mouse pin', ironmouse_ironmart: 'IronMart pins', chocola: 'Chocola', taiga: 'Taiga'
 };
 const corners = [
   ['Sayori', '☀', 'sayori'], ['Monika', '✎', 'monika'],

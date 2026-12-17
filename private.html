@@ -8,14 +8,17 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; style-src 'self'; img-src 'self' blob: https://cdn.shopify.com https://target.scene7.com https://cdn.media.amplience.net https://douglascuddletoy.com https://images.bigbadtoystore.com https://www.goodsmileus.com https://dasique.com https://i.etsystatic.com https://m.media-amazon.com https://tcgplayer-cdn.tcgplayer.com https://i.ebayimg.com https://i5.walmartimages.com https://images.meccha-japan.com https://www.bathandbodyworks.com https://lalasweeloft.com https://www.treehutshea.com https://media.ulta.com; base-uri 'none'; form-action 'none'">
   <title>Private Wishlist · Sugarbyte Gift Shop</title>
   <link rel="stylesheet" href="arcade.css">
-  <link rel="stylesheet" href="private-wishlist.css?v=stock-labels">
+  <link rel="stylesheet" href="private-wishlist.css?v=gift-cart">
   <script src="catalog.js" defer></script>
-  <script src="private-wishlist.js?v=ironmouse-ita" type="module"></script>
+  <script src="private-wishlist.js?v=gift-cart" type="module"></script>
 </head>
 <body class="private-page">
   <header class="masthead private-masthead">
     <div class="shell masthead-inner">
-      <a class="brand private-brand" href="private.html"><span class="pixel-heart" aria-hidden="true"></span><span id="private-list-title">Private wishlist</span></a>
+      <div class="brand private-brand">
+        <span class="pixel-heart" aria-hidden="true"></span><span id="private-list-title">Private wishlist</span>
+        <label id="private-list-picker" hidden><span class="visually-hidden">Switch wishlist</span><select id="private-list"></select></label>
+      </div>
       <div class="private-header-tools">
       <details id="private-cart" hidden>
         <summary aria-label="Shopping bag"><span aria-hidden="true">🛍️</span> <span id="private-cart-total">$0.00</span> <span id="private-notice-badge" aria-hidden="true" hidden></span></summary>
@@ -26,10 +29,10 @@
             <button id="private-notice-read" type="button">Mark shown updates read</button>
             <p id="private-notice-status" role="status"></p>
           </section>
-          <h2>Claimed · still to buy <span id="private-cart-subtotal"></span></h2>
+          <h2>Considering <span id="private-cart-subtotal"></span></h2>
           <ul id="private-cart-items"></ul>
           <div class="actions">
-            <a href="private.html?view=shopping">Check out</a>
+            <a href="private.html?view=shopping">Open cart</a>
             <a href="private.html?view=purchases">My purchases</a>
           </div>
         </div>
@@ -37,7 +40,6 @@
       <details id="private-menu">
         <summary aria-label="Wishlist menu"><span aria-hidden="true">☰</span> Menu</summary>
         <nav class="private-menu-panel" aria-label="Private wishlist">
-          <label id="private-list-picker" hidden>Switch wishlist <select id="private-list"></select></label>
           <p id="private-account-label" hidden></p>
           <a href="private.html">Wishes</a>
           <a id="private-checklist-link" href="private.html?view=shopping" hidden>Shopping checklist</a>
@@ -73,7 +75,7 @@
     <form id="private-signin" class="panel private-form" hidden>
       <label>Invited email <input name="email" type="email" autocomplete="email" required></label>
       <button type="submit" class="primary">Email me a sign-in link</button>
-      <p class="private-signin-help">Use the email Alexa invited. Each new link takes you back to the same account and gift checklist.</p>
+      <p class="private-signin-help">Use the exact email shown in your invitation, including dots. Each new link opens the same account and gift list.</p>
     </form>
     <section id="private-room" hidden aria-labelledby="private-list-title">
       <p id="private-welcome" class="private-welcome" hidden></p>
@@ -91,14 +93,11 @@
         <label class="private-check"><input id="private-show-all" type="checkbox"> Show all (ignore budget)</label>
         <p id="private-budget-hint">No budget set. Enter an amount, then tap Set budget.</p>
       </section>
-      <section id="private-selection" class="panel private-selection" aria-labelledby="private-selection-title" hidden>
-        <h3 id="private-selection-title" tabindex="-1">Budget selections</h3>
-        <p id="private-selected-total" role="status"></p>
-        <div class="actions">
-          <button type="button" id="private-claim-selected" class="primary" disabled>Claim selected</button>
-          <button type="button" id="private-unselect-all" disabled>Unselect all</button>
-        </div>
-        <p>Selections are private to this browser. Claiming adds gifts to your bag and takes them off the shopping list for other buyers.</p>
+      <section id="private-selection" class="panel private-selection" aria-label="Gift cart" hidden>
+        <p id="private-selected-total" role="status" tabindex="-1"></p>
+        <a href="private.html?view=shopping">Open cart</a>
+        <button type="button" id="private-claim-selected" class="primary" disabled>Reserve selected</button>
+        <button type="button" id="private-unselect-all" disabled>Clear checks</button>
       </section>
       <h3 class="private-heading">Wishes</h3>
       <section id="private-personal-claims" class="panel" aria-label="My claimed wishes" hidden>
@@ -119,10 +118,6 @@
         </select></label>
         <label>Sort by <select name="sort">
           <option value="rank">Highest rank</option><option value="name">Name (A–Z)</option>
-        </select></label>
-        <label id="private-claim-filter" hidden>Gift status <select name="claimStatus">
-          <option value="">Any status</option><option value="available">Available to claim</option>
-          <option value="mine">My gifts</option>
         </select></label>
       </form>
       <p id="private-wish-count" role="status"></p>
@@ -272,7 +267,14 @@
       </section>
       <section id="private-shopping-view" hidden>
         <div class="panel private-shopping-panel">
+          <h2>Gifts in your cart</h2>
+          <p id="private-cart-balance" tabindex="-1" role="status"></p>
           <div id="private-checklist"></div>
+          <div class="actions">
+            <button id="private-cart-reserve" class="primary" type="button">Reserve selected</button>
+            <button id="private-cart-clear" type="button">Clear checks</button>
+            <a href="private.html?view=purchases">My purchases</a>
+          </div>
           <div class="private-shipping">
             <h2>Checkout estimate</h2>
             <label>Estimated shipping for these gifts ($) <input id="private-shipping" type="number" inputmode="decimal" min="0" max="99999999.99" step=".01" placeholder="Enter shipping"></label>
@@ -286,10 +288,45 @@
       <section id="private-watch-view" class="private-shopping-tools" aria-label="Product watchlist" hidden></section>
       <section id="private-purchases-view" class="panel" aria-label="My purchases" hidden>
         <div id="private-purchases"></div>
-        <a href="private.html?view=shopping">Back to shopping checklist</a>
+        <a href="private.html?view=shopping">Back to cart</a>
       </section>
     </section>
   </main>
+  <nav id="private-tabs" class="private-tabs" aria-label="Sugarbyte sections" hidden>
+    <a href="private.html"><span aria-hidden="true">♡</span>Wishes</a>
+    <a id="private-tab-cart" href="private.html?view=shopping" hidden><span aria-hidden="true">🛍</span>Cart</a>
+    <a id="private-tab-purchases" href="private.html?view=purchases" hidden><span aria-hidden="true">🎁</span>Purchases</a>
+    <a id="private-tab-shelf" href="private.html?view=shelf" hidden><span aria-hidden="true">🎀</span>Shelf</a>
+    <button type="button" id="private-tab-fun"><span aria-hidden="true">✦</span>Fun</button>
+    <button type="button" id="private-faq-open"><span aria-hidden="true">?</span>Help</button>
+  </nav>
+  <dialog id="private-fun" class="private-tour" aria-labelledby="private-fun-title">
+    <h2 id="private-fun-title">Just for fun ♡</h2>
+    <div class="actions">
+      <a href="private.html?view=ita" id="private-fun-ita" hidden>Ita Bag Studio</a>
+      <a href="private.html?view=studio" id="private-fun-basket" hidden>Brrr Basket Studio</a>
+      <a href="private.html?view=bag">Ita bag ideas</a>
+      <a href="private.html?view=basket">Brrr Basket ideas</a>
+    </div>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="private-faq" class="private-tour" aria-labelledby="private-faq-title">
+    <h2 id="private-faq-title">How the gift list works ♡</h2>
+    <dl id="private-faq-content"></dl>
+    <div class="actions">
+      <button id="private-faq-tour" type="button">Take Bytebow’s tour</button>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+  </dialog>
+  <dialog id="private-reserve" class="private-tour" aria-labelledby="private-reserve-title">
+    <h2 id="private-reserve-title">Reserve this gift?</h2>
+    <p>Reserve only when you plan to buy. The gift will come off the wishlist for other buyers, and you’ll find it in My purchases. You can undo the reservation there.</p>
+    <p>Mark it purchased within seven days or it returns to the list.</p>
+    <form method="dialog">
+      <label class="private-check"><input type="checkbox" name="skip"> Skip this reminder next time</label>
+      <div class="actions"><button value="cancel" autofocus>Keep browsing</button><button class="primary" value="reserve">Reserve</button></div>
+    </form>
+  </dialog>
   <dialog id="private-tour" class="private-tour" aria-labelledby="private-tour-title">
     <div class="private-tour-top">
       <img src="assets/bytebow.png" alt="Bytebow waving" width="480" height="480">
